@@ -1,0 +1,178 @@
+""""Optimal roster" reveal: given the exact sequence of players who were
+still on the board at each of the human's real picks, what's the best legal
+roster they could have drafted instead -- and what result would it have
+gotten?
+
+Bot picks are a pure function of the running draft history (see bots.py's
+`deterministic_rng`), so they are held fixed exactly as they actually
+happened; only the human's own choices are replayed hypothetically. Because
+players only ever leave the board and never return, the pool available at
+human pick i is a superset of the pool available at pick i+1 -- each
+player's availability is a prefix of the human's pick sequence. Combined
+with the fixed roster template (1 QB, 2 RB, 2 WR, 1 TE, 3 FLEX, 3 BENCH),
+picking the point-maximizing legal roster is exactly a min-cost bipartite
+matching: one side is the 12 pick-windows, the other is the 12 roster slots,
+and a player can only be assigned to a pick-window they were actually
+available in and a roster slot their position is eligible for. Solved here
+with a small min-cost max-flow (successive shortest augmenting paths).
+"""
+
+from dataclasses import dataclass
+
+from app.models import FLEX_ELIGIBLE, Player, Position
+from app.engine.scoring import score_week
+
+ROSTER_TEMPLATE: list[tuple[str, set[Position] | None]] = (
+    [("QB", {Position.QB})]
+    + [("RB", {Position.RB})] * 2
+    + [("WR", {Position.WR})] * 2
+    + [("TE", {Position.TE})]
+    + [("FLEX", FLEX_ELIGIBLE)] * 3
+    + [("BENCH", None)] * 3  # None = any position
+)
+
+
+def season_points(player_id: str, weekly_stats: dict[str, dict[int, dict]]) -> float:
+    weeks = weekly_stats.get(player_id, {})
+    return round(sum(score_week(line) for line in weeks.values()), 2)
+
+
+@dataclass
+class _Edge:
+    to: int
+    cap: int
+    cost: float
+    flow: int = 0
+
+
+class _MinCostFlow:
+    """Bare-bones min-cost max-flow via successive shortest augmenting
+    paths (Bellman-Ford/SPFA, since edge costs here are negative)."""
+
+    def __init__(self, n: int):
+        self.n = n
+        self.graph: list[list[int]] = [[] for _ in range(n)]
+        self.edges: list[_Edge] = []
+
+    def add_edge(self, u: int, v: int, cap: int, cost: float) -> None:
+        self.graph[u].append(len(self.edges))
+        self.edges.append(_Edge(v, cap, cost))
+        self.graph[v].append(len(self.edges))
+        self.edges.append(_Edge(u, 0, -cost))
+
+    def min_cost_flow(self, s: int, t: int, max_flow: int) -> int:
+        flow_sent = 0
+        while flow_sent < max_flow:
+            dist = [float("inf")] * self.n
+            in_queue = [False] * self.n
+            prev_edge = [-1] * self.n
+            dist[s] = 0.0
+            queue = [s]
+            in_queue[s] = True
+            while queue:
+                u = queue.pop(0)
+                in_queue[u] = False
+                for eid in self.graph[u]:
+                    e = self.edges[eid]
+                    if e.cap - e.flow <= 0:
+                        continue
+                    nd = dist[u] + e.cost
+                    if nd < dist[e.to] - 1e-9:
+                        dist[e.to] = nd
+                        prev_edge[e.to] = eid
+                        if not in_queue[e.to]:
+                            queue.append(e.to)
+                            in_queue[e.to] = True
+
+            if dist[t] == float("inf"):
+                break  # no more augmenting paths -- fewer than max_flow units feasible
+
+            # bottleneck along the path (always 1 here, but general just in case)
+            push = max_flow - flow_sent
+            v = t
+            while v != s:
+                eid = prev_edge[v]
+                push = min(push, self.edges[eid].cap - self.edges[eid].flow)
+                v = self.edges[eid ^ 1].to
+            v = t
+            while v != s:
+                eid = prev_edge[v]
+                self.edges[eid].flow += push
+                self.edges[eid ^ 1].flow -= push
+                v = self.edges[eid ^ 1].to
+            flow_sent += push
+
+        return flow_sent
+
+
+def compute_optimal_roster(
+    pick_windows: list[list[Player]],
+    weekly_stats: dict[str, dict[int, dict]],
+) -> list[str]:
+    """pick_windows[i] = players available at the human's (i+1)-th pick.
+    Returns the optimal 12 player_ids, ordered to match ROSTER_TEMPLATE
+    (dedicated slots, then FLEX, then BENCH) so it can be fed straight into
+    simulate_season's draft-order-based lineup assignment."""
+    n_picks = len(pick_windows)
+    n_slots = len(ROSTER_TEMPLATE)
+
+    distinct_players: dict[str, Player] = {}
+    for window in pick_windows:
+        for p in window:
+            distinct_players[p.player_id] = p
+    player_ids = list(distinct_players.keys())
+    player_index = {pid: i for i, pid in enumerate(player_ids)}
+    values = {pid: season_points(pid, weekly_stats) for pid in player_ids}
+
+    # Node layout: 0 = source, [1..n_picks] = pick-window nodes,
+    # then one (in, out) pair per distinct player, then n_slots roster-slot
+    # nodes, then sink.
+    PICK_BASE = 1
+    PLAYER_BASE = PICK_BASE + n_picks
+    SLOT_BASE = PLAYER_BASE + 2 * len(player_ids)
+    SINK = SLOT_BASE + n_slots
+    n_nodes = SINK + 1
+
+    mcmf = _MinCostFlow(n_nodes)
+    source = 0
+
+    for i in range(n_picks):
+        mcmf.add_edge(source, PICK_BASE + i, 1, 0.0)
+
+    for pid, idx in player_index.items():
+        p_in, p_out = PLAYER_BASE + 2 * idx, PLAYER_BASE + 2 * idx + 1
+        mcmf.add_edge(p_in, p_out, 1, -values[pid])
+
+    for i, window in enumerate(pick_windows):
+        for p in window:
+            idx = player_index[p.player_id]
+            mcmf.add_edge(PICK_BASE + i, PLAYER_BASE + 2 * idx, 1, 0.0)
+
+    for slot_i, (_, eligible) in enumerate(ROSTER_TEMPLATE):
+        slot_node = SLOT_BASE + slot_i
+        mcmf.add_edge(slot_node, SINK, 1, 0.0)
+        for pid, idx in player_index.items():
+            if eligible is None or distinct_players[pid].position in eligible:
+                p_out = PLAYER_BASE + 2 * idx + 1
+                mcmf.add_edge(p_out, slot_node, 1, 0.0)
+
+    target_flow = min(n_picks, n_slots)
+    mcmf.min_cost_flow(source, SINK, target_flow)
+
+    # Decode: for each roster slot (in template order), find which player's
+    # edge carries flow into it -- visible as a used reverse edge (cap 0,
+    # negative flow) among slot_node's incident edges.
+    roster: list[str | None] = [None] * n_slots
+    for slot_i, (_, eligible) in enumerate(ROSTER_TEMPLATE):
+        slot_node = SLOT_BASE + slot_i
+        for eid in mcmf.graph[slot_node]:
+            e = mcmf.edges[eid]
+            # reverse edge (slot_node -> player_out) carries -flow when the
+            # forward (player_out -> slot_node) edge is saturated
+            if e.cap == 0 and e.flow < 0:
+                p_out = e.to
+                idx = (p_out - PLAYER_BASE - 1) // 2
+                roster[slot_i] = player_ids[idx]
+                break
+
+    return [pid for pid in roster if pid is not None]

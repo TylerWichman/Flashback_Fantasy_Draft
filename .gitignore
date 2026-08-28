@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+backend/venv/
+*.egg-info/
+
+# env files
+.env
+.env.*
+!.env.example
+
+# Node / Next.js (frontend has its own .gitignore too, this is belt-and-suspenders
+# for anything run from the repo root)
+node_modules/
+.next/
+out/
+
+# OS
+.DS_Store
+
+# data spike scratch outputs
+data_spike/*.log
+data_spike/*.csv
