@@ -45,13 +45,17 @@ export interface StandingsRow {
   points_for: number;
 }
 
+export type ResultStage = "missed_playoffs" | "lost_round1" | "lost_semis" | "runner_up" | "champion";
+
 export interface OptimalResult {
   roster: string[]; // player_ids, ordered QB/RB/RB/WR/WR/TE/FLEX/FLEX/FLEX/BENCH/BENCH/BENCH
+  draft_labels: string[]; // "round.pick" per roster entry, e.g. "1.1", "2.10" -- same order as roster
   lineup: Record<string, string>; // player_id -> slot type (QB/RB/WR/TE/FLEX/BENCH)
   record: { wins: number; losses: number };
   points_for: number;
   made_playoffs: boolean;
   champion: boolean;
+  result_stage: ResultStage;
 }
 
 export interface SimulateResponse {
@@ -63,5 +67,6 @@ export interface SimulateResponse {
     semis: { pairs: number[][]; winners: number[] };
     final: { pair: number[]; champion: number };
   };
+  result_stage: ResultStage;
   optimal: OptimalResult;
 }

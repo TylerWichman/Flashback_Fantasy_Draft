@@ -1,13 +1,36 @@
 import Footer from "./Footer";
-import type { BoardResponse, SimulateResponse } from "@/lib/types";
+import type { BoardResponse, ResultStage, SimulateResponse } from "@/lib/types";
 
 const SLOT_ORDER = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "FLEX", "BENCH", "BENCH", "BENCH"];
 
-function optimalOutcome(sim: SimulateResponse): string {
-  const { optimal } = sim;
-  if (optimal.champion) return "would have won it all.";
-  if (optimal.made_playoffs) return "would have made the playoffs.";
-  return "still would have missed the playoffs.";
+function actualOutcome(stage: ResultStage): string {
+  switch (stage) {
+    case "champion":
+      return "You won it all.";
+    case "runner_up":
+      return "You made the championship game, but lost.";
+    case "lost_semis":
+      return "You lost in the semifinals.";
+    case "lost_round1":
+      return "You lost in the first round of the playoffs.";
+    case "missed_playoffs":
+      return "You missed the playoffs.";
+  }
+}
+
+function optimalOutcome(stage: ResultStage): string {
+  switch (stage) {
+    case "champion":
+      return "The optimal team would have won it all.";
+    case "runner_up":
+      return "The optimal team would have made the championship game, but lost.";
+    case "lost_semis":
+      return "The optimal team would have lost in the semifinals.";
+    case "lost_round1":
+      return "The optimal team would have lost in the first round of the playoffs.";
+    case "missed_playoffs":
+      return "The optimal team would still have missed the playoffs.";
+  }
 }
 
 // SPEC.md Section 17: the wrap-up screen shown regardless of whether the
@@ -28,7 +51,6 @@ export default function ResultsSummary({
   board: BoardResponse;
 }) {
   const champion = sim.playoff_results.final.champion;
-  const madePlayoffs = sim.playoff_seeds.includes(humanSlot);
   const humanStanding = sim.standings.find((row) => row.slot === humanSlot)!;
 
   const playersById: Record<string, { name: string; position: string }> = {};
@@ -37,6 +59,7 @@ export default function ResultsSummary({
   const optimalRows = sim.optimal.roster.map((playerId, i) => ({
     slot: SLOT_ORDER[i] ?? sim.optimal.lineup[playerId],
     player: playersById[playerId],
+    draftLabel: sim.optimal.draft_labels[i],
   }));
 
   return (
@@ -65,13 +88,7 @@ export default function ResultsSummary({
           ))}
         </tbody>
       </table>
-      <p className="text-zinc-500">
-        {madePlayoffs
-          ? champion === humanSlot
-            ? "You won it all."
-            : "You made the playoffs."
-          : "You missed the playoffs."}
-      </p>
+      <p className="text-zinc-500">{actualOutcome(sim.result_stage)}</p>
 
       <div className="w-full max-w-md rounded border">
         <h2 className="border-b bg-zinc-100 px-3 py-2 text-sm font-medium dark:bg-zinc-900">
@@ -86,6 +103,7 @@ export default function ResultsSummary({
             <li key={i} className="flex justify-between border-t py-1 first:border-t-0">
               <span className="w-14 text-zinc-400">{row.slot}</span>
               <span className="flex-1 truncate">{row.player?.name ?? "—"}</span>
+              <span className="w-12 text-right text-zinc-400">{row.draftLabel}</span>
             </li>
           ))}
         </ul>
@@ -97,7 +115,7 @@ export default function ResultsSummary({
             you went {humanStanding.wins}-{humanStanding.losses}, {humanStanding.points_for.toFixed(1)} pts
           </span>
         </div>
-        <p className="px-3 pb-3 text-xs text-zinc-500">The optimal team {optimalOutcome(sim)}</p>
+        <p className="px-3 pb-3 text-xs text-zinc-500">{optimalOutcome(sim.optimal.result_stage)}</p>
       </div>
 
       <Footer />
