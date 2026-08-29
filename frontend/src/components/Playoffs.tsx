@@ -238,7 +238,7 @@ export default function Playoffs({
     const showFinal = stage === "final" || stage === "champion" || stage === "runnerup";
 
     return (
-      <div className="grid w-full max-w-3xl grid-cols-3 gap-4 text-xs">
+      <div className="grid w-full max-w-3xl grid-cols-1 gap-6 text-xs sm:grid-cols-3 sm:gap-4">
         <div className="flex flex-col gap-3">
           <p className="text-center font-medium text-zinc-500">Round 1</p>
           <ByeCard slot={byes1} />
@@ -246,12 +246,12 @@ export default function Playoffs({
           <MatchupCard matchup={matchups.round1_36} placeholder="" />
           <ByeCard slot={byes2} />
         </div>
-        <div className="flex flex-col justify-center gap-8">
+        <div className="flex flex-col gap-3 sm:justify-center sm:gap-8">
           <p className="text-center font-medium text-zinc-500">Semifinals</p>
           <MatchupCard matchup={semisTopReady ? matchups.semis_top : null} placeholder="TBD" />
           <MatchupCard matchup={semisBottomReady ? matchups.semis_bottom : null} placeholder="TBD" />
         </div>
-        <div className="flex flex-col justify-center gap-4">
+        <div className="flex flex-col gap-3 sm:justify-center sm:gap-4">
           <p className="text-center font-medium text-zinc-500">Championship</p>
           <MatchupCard matchup={showFinal ? matchups.final : null} placeholder="TBD" />
         </div>
