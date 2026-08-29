@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { playoffWeeks } from "@/lib/schedule";
 import { teamLabel } from "@/lib/bots";
+import ChampionshipRing from "./ChampionshipRing";
 import type { BoardResponse, BoxScoreEntry, SimulateResponse } from "@/lib/types";
 
 type Stage = "miss" | "prompt" | "round1" | "semis" | "final" | "eliminated" | "champion" | "runnerup";
@@ -357,14 +358,14 @@ export default function Playoffs({
           {championBeat === 0 && <p className="text-2xl font-medium">Championship point...</p>}
           {championBeat === 1 && (
             <>
-              <div className="text-8xl">💍</div>
+              <ChampionshipRing season={season} size={180} />
               <p className="text-4xl font-extrabold">Champion!</p>
             </>
           )}
           {championBeat >= 2 && (
             <>
-              <div className="text-6xl">💍</div>
-              <p className="text-2xl font-bold">{teamLabel(humanSlot, humanSlot)} wins it all.</p>
+              <ChampionshipRing season={season} size={120} />
+              <p className="text-2xl font-bold">{teamLabel(humanSlot, humanSlot)} won it all.</p>
               <div className="flex flex-col gap-1 text-sm text-zinc-500">
                 {!humanHasByeR1 && humanR1Matchup && (
                   <p>
