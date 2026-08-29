@@ -111,12 +111,13 @@ export default function Home() {
     );
   }
 
-  if (phase === "playoffs" && puzzle && simResult) {
+  if (phase === "playoffs" && puzzle && simResult && board) {
     return (
       <Playoffs
         season={puzzle.season}
         humanSlot={puzzle.human_slot}
         sim={simResult}
+        board={board}
         onDone={() => setPhase("results")}
       />
     );

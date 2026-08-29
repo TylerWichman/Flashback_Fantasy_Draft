@@ -45,8 +45,14 @@ export interface StandingsRow {
   points_for: number;
 }
 
+export interface DraftReplacement {
+  round: number;
+  overall_pick: number;
+}
+
 export interface OptimalResult {
   roster: string[]; // player_ids, ordered QB/RB/RB/WR/WR/TE/FLEX/FLEX/FLEX/BENCH/BENCH/BENCH
+  replaces: DraftReplacement[]; // same order as roster -- the human's actual pick each optimal player stands in for
   lineup: Record<string, string>; // player_id -> slot type (QB/RB/WR/TE/FLEX/BENCH)
   record: { wins: number; losses: number };
   points_for: number;
@@ -54,8 +60,18 @@ export interface OptimalResult {
   champion: boolean;
 }
 
+export interface BoxScoreEntry {
+  player_id: string;
+  slot: string; // QB/RB/WR/TE/FLEX/BENCH
+  points: number;
+  subbed: boolean;
+  replaced?: string;
+  dnp?: boolean;
+}
+
 export interface SimulateResponse {
   weekly_scores: Record<number, Record<number, number>>;
+  box_scores: Record<number, Record<number, BoxScoreEntry[]>>; // week -> slot -> that team's box score
   standings: StandingsRow[];
   playoff_seeds: number[];
   playoff_results: {

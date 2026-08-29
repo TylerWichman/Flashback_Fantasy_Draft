@@ -12,7 +12,7 @@ export default function FrontPage({
   return (
     <div className="flex min-h-screen flex-col items-center">
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-5xl font-extrabold tracking-tight">Draftdle</h1>
+        <h1 className="text-5xl font-extrabold tracking-tight">Win the Ring</h1>
         <p className="max-w-sm text-zinc-500 dark:text-zinc-400">
           Draft a real historical NFL season against 9 bots. Same season, same slot, same board for everyone
           today.

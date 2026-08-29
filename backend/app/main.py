@@ -95,13 +95,23 @@ def simulate(req: DraftRequest):
 
     pick_windows: list = []
     advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"], pick_windows)
-    optimal_picks = compute_optimal_roster(pick_windows, bundle["weekly_stats"])
+    optimal_picks, draft_round = compute_optimal_roster(pick_windows, bundle["weekly_stats"])
     optimal_rosters = {**rosters, req.human_slot: optimal_picks}
     optimal_sim = simulate_season(req.season, optimal_rosters, bundle["weekly_stats"], bundle["players_by_id"])
     optimal_standing = next(s for s in optimal_sim["standings"] if s["slot"] == req.human_slot)
 
+    # The human's actual overall_pick in each round, so the frontend can say
+    # "this optimal player replaces your pick X" rather than just a round #.
+    human_overall_pick_by_round = {
+        pick.round: pick.overall_pick for pick in result["picks"] if pick.is_human
+    }
+
     sim["optimal"] = {
         "roster": optimal_picks,
+        "replaces": [
+            {"round": draft_round[pid], "overall_pick": human_overall_pick_by_round[draft_round[pid]]}
+            for pid in optimal_picks
+        ],
         "lineup": optimal_sim["lineups"][req.human_slot],
         "record": {"wins": optimal_standing["wins"], "losses": optimal_standing["losses"]},
         "points_for": optimal_standing["points_for"],

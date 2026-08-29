@@ -120,14 +120,14 @@ export default function SeasonPlayback({
 
       <div className="flex items-center gap-10">
         <div className="text-center">
-          <p className="text-sm text-zinc-500">You (slot {humanSlot})</p>
+          <p className="text-sm text-zinc-500">You (Team {humanSlot})</p>
           <p className="score-bump text-5xl font-bold tabular-nums" key={`h-${weekIndex}`}>
             {humanDisplay}
           </p>
         </div>
         <p className="text-2xl text-zinc-400">vs</p>
         <div className="text-center">
-          <p className="text-sm text-zinc-500">Slot {oppSlot}</p>
+          <p className="text-sm text-zinc-500">Team {oppSlot}</p>
           <p className="score-bump text-5xl font-bold tabular-nums" key={`o-${weekIndex}`}>
             {oppDisplay}
           </p>
@@ -137,7 +137,7 @@ export default function SeasonPlayback({
       <table className="w-full max-w-md text-left text-sm">
         <thead>
           <tr className="text-zinc-400">
-            <th className="px-2 py-1">Slot</th>
+            <th className="px-2 py-1">Team</th>
             <th className="px-2 py-1">Record</th>
             <th className="px-2 py-1">Points</th>
           </tr>
@@ -146,7 +146,7 @@ export default function SeasonPlayback({
           {rankedSlots.map((row) => (
             <tr key={row.slot} className={row.slot === humanSlot ? "font-semibold" : ""}>
               <td className="px-2 py-1">
-                Slot {row.slot} {row.slot === humanSlot ? "(you)" : ""}
+                Team {row.slot} {row.slot === humanSlot ? "(you)" : ""}
               </td>
               <td className="px-2 py-1">
                 {row.wins}-{row.losses}

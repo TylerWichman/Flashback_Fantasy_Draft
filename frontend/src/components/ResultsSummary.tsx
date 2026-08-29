@@ -37,6 +37,7 @@ export default function ResultsSummary({
   const optimalRows = sim.optimal.roster.map((playerId, i) => ({
     slot: SLOT_ORDER[i] ?? sim.optimal.lineup[playerId],
     player: playersById[playerId],
+    replaces: sim.optimal.replaces[i],
   }));
 
   return (
@@ -45,7 +46,7 @@ export default function ResultsSummary({
       <table className="w-full max-w-md text-left text-sm">
         <thead>
           <tr className="text-zinc-400">
-            <th className="px-3 py-2">Slot</th>
+            <th className="px-3 py-2">Team</th>
             <th className="px-3 py-2">Record</th>
             <th className="px-3 py-2">Points</th>
           </tr>
@@ -54,7 +55,7 @@ export default function ResultsSummary({
           {sim.standings.map((row) => (
             <tr key={row.slot} className={row.slot === humanSlot ? "font-bold" : ""}>
               <td className="px-3 py-2">
-                Slot {row.slot} {row.slot === humanSlot ? "(you)" : ""}
+                Team {row.slot} {row.slot === humanSlot ? "(you)" : ""}
                 {row.slot === champion ? " 💍" : ""}
               </td>
               <td className="px-3 py-2">
@@ -83,9 +84,12 @@ export default function ResultsSummary({
         </p>
         <ul className="px-3 py-2 text-sm">
           {optimalRows.map((row, i) => (
-            <li key={i} className="flex justify-between border-t py-1 first:border-t-0">
-              <span className="w-14 text-zinc-400">{row.slot}</span>
+            <li key={i} className="flex items-center justify-between gap-2 border-t py-1 first:border-t-0">
+              <span className="w-14 shrink-0 text-zinc-400">{row.slot}</span>
               <span className="flex-1 truncate">{row.player?.name ?? "—"}</span>
+              <span className="shrink-0 text-right text-xs text-zinc-400">
+                Round {row.replaces.round}, Pick {row.replaces.overall_pick}
+              </span>
             </li>
           ))}
         </ul>
