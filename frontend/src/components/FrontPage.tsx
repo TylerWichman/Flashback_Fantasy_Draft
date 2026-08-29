@@ -9,10 +9,12 @@ const SEEN_INSTRUCTIONS_KEY = "ringchasing_seen_instructions";
 export default function FrontPage({
   onPlay,
   loading,
+  loadingMessage,
   error,
 }: {
   onPlay: () => void;
   loading: boolean;
+  loadingMessage?: string;
   error: string | null;
 }) {
   const [showInstructions, setShowInstructions] = useState(false);
@@ -42,7 +44,7 @@ export default function FrontPage({
           onClick={onPlay}
           disabled={loading}
         >
-          {loading ? "Loading…" : "Play"}
+          {loading ? loadingMessage ?? "Loading…" : "Play"}
         </button>
         <button
           className="text-xs text-zinc-400 underline"

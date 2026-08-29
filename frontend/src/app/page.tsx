@@ -12,10 +12,16 @@ import type { AdvanceResponse, BoardResponse, DailyPuzzle, SimulateResponse } fr
 
 type Phase = "front" | "reveal" | "draft" | "sim" | "playoffs" | "results";
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("front");
   const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("Loading…");
   const [error, setError] = useState<string | null>(null);
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
 
   const [puzzle, setPuzzle] = useState<DailyPuzzle | null>(null);
   const [board, setBoard] = useState<BoardResponse | null>(null);
@@ -23,17 +29,31 @@ export default function Home() {
   const [humanPicks, setHumanPicks] = useState<string[]>([]);
   const [simResult, setSimResult] = useState<SimulateResponse | null>(null);
 
+  // The backend is a free-tier host that spins down when idle -- the very
+  // first request after that can fail outright ("Failed to fetch") rather
+  // than just arrive slowly while it wakes up. Retry a few times, silently,
+  // before ever surfacing an error for what's usually a few-second hiccup.
   async function handlePlay() {
     setError(null);
     setLoading(true);
-    try {
-      const p = await getDaily();
-      setPuzzle(p);
-      setPhase("reveal");
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setLoading(false);
+    setLoadingMessage("Loading…");
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const p = await getDaily();
+        setPuzzle(p);
+        setPhase("reveal");
+        setLoading(false);
+        return;
+      } catch (e) {
+        if (attempt === 4) {
+          setLoading(false);
+          setError("Couldn't reach the server. It may be waking up from being idle -- please try again.");
+          setRetryAction(() => handlePlay);
+          return;
+        }
+        setLoadingMessage("Waking up the server…");
+        await sleep(3000);
+      }
     }
   }
 
@@ -49,6 +69,7 @@ export default function Home() {
       setPhase("draft");
     } catch (e) {
       setError(String(e));
+      setRetryAction(() => handleRevealDone);
     }
   }
 
@@ -66,6 +87,7 @@ export default function Home() {
       }
     } catch (e) {
       setError(String(e));
+      setRetryAction(() => () => handlePick(playerId));
     }
   }
 
@@ -73,15 +95,21 @@ export default function Home() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center">
         <p className="text-red-600">{error}</p>
-        <button className="text-sm underline" onClick={() => setError(null)}>
-          Dismiss
+        <button
+          className="text-sm underline"
+          onClick={() => {
+            setError(null);
+            retryAction?.();
+          }}
+        >
+          Try again
         </button>
       </div>
     );
   }
 
   if (phase === "front") {
-    return <FrontPage onPlay={handlePlay} loading={loading} error={error} />;
+    return <FrontPage onPlay={handlePlay} loading={loading} loadingMessage={loadingMessage} error={error} />;
   }
 
   if (phase === "reveal" && puzzle) {
