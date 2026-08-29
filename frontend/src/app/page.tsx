@@ -29,6 +29,7 @@ export default function Home() {
   const [draftState, setDraftState] = useState<AdvanceResponse | null>(null);
   const [humanPicks, setHumanPicks] = useState<string[]>([]);
   const [simResult, setSimResult] = useState<SimulateResponse | null>(null);
+  const [isSubmittingPick, setIsSubmittingPick] = useState(false);
 
   // The backend is a free-tier host that spins down when idle -- the very
   // first request after that can fail outright ("Failed to fetch") rather
@@ -63,6 +64,7 @@ export default function Home() {
   // official daily puzzle itself is untouched -- this only ever fires from
   // the results screen's "Play again" button.
   async function handlePlayAgain() {
+    if (loading) return;
     setError(null);
     setLoading(true);
     setLoadingMessage("Loading…");
@@ -108,8 +110,14 @@ export default function Home() {
     }
   }
 
+  // Guards against spamming the Draft button: humanPicks is captured by
+  // closure here, so two overlapping calls before the first one's state
+  // update lands would both build nextPicks from the same stale array and
+  // submit conflicting picks to the backend. Ignoring re-entrant calls (and
+  // disabling the buttons in the UI while one is in flight) closes that gap.
   async function handlePick(playerId: string) {
-    if (!puzzle) return;
+    if (!puzzle || isSubmittingPick) return;
+    setIsSubmittingPick(true);
     const nextPicks = [...humanPicks, playerId];
     setHumanPicks(nextPicks);
     try {
@@ -123,6 +131,8 @@ export default function Home() {
     } catch (e) {
       setError(String(e));
       setRetryAction(() => () => handlePick(playerId));
+    } finally {
+      setIsSubmittingPick(false);
     }
   }
 
@@ -159,6 +169,7 @@ export default function Home() {
         draftState={draftState}
         humanPicks={humanPicks}
         onPick={handlePick}
+        disabled={isSubmittingPick}
       />
     );
   }
@@ -188,7 +199,14 @@ export default function Home() {
 
   if (phase === "results" && puzzle && simResult && board) {
     return (
-      <ResultsSummary sim={simResult} humanSlot={puzzle.human_slot} board={board} onPlayAgain={handlePlayAgain} />
+      <ResultsSummary
+        sim={simResult}
+        humanSlot={puzzle.human_slot}
+        season={puzzle.season}
+        board={board}
+        onPlayAgain={handlePlayAgain}
+        playAgainDisabled={loading}
+      />
     );
   }
 

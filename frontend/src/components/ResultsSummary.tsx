@@ -1,3 +1,4 @@
+import ChampionshipRing from "./ChampionshipRing";
 import Footer from "./Footer";
 import type { BoardResponse, ResultStage, SimulateResponse } from "@/lib/types";
 
@@ -44,13 +45,17 @@ function optimalOutcome(stage: ResultStage): string {
 export default function ResultsSummary({
   sim,
   humanSlot,
+  season,
   board,
   onPlayAgain,
+  playAgainDisabled = false,
 }: {
   sim: SimulateResponse;
   humanSlot: number;
+  season: number;
   board: BoardResponse;
   onPlayAgain: () => void;
+  playAgainDisabled?: boolean;
 }) {
   const champion = sim.playoff_results.final.champion;
   const humanStanding = sim.standings.find((row) => row.slot === humanSlot)!;
@@ -79,8 +84,10 @@ export default function ResultsSummary({
           {sim.standings.map((row) => (
             <tr key={row.slot} className={row.slot === humanSlot ? "font-bold" : ""}>
               <td className="px-3 py-2">
-                Team {row.slot} {row.slot === humanSlot ? "(you)" : ""}
-                {row.slot === champion ? " 💍" : ""}
+                <span className="inline-flex items-center gap-1.5">
+                  Team {row.slot} {row.slot === humanSlot ? "(you)" : ""}
+                  {row.slot === champion && <ChampionshipRing season={season} size={22} spin={false} />}
+                </span>
               </td>
               <td className="px-3 py-2">
                 {row.wins}-{row.losses}
@@ -123,8 +130,9 @@ export default function ResultsSummary({
       </div>
 
       <button
-        className="rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:scale-105 dark:bg-white dark:text-black"
+        className="rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:scale-105 disabled:opacity-50 dark:bg-white dark:text-black"
         onClick={onPlayAgain}
+        disabled={playAgainDisabled}
       >
         Play again
       </button>

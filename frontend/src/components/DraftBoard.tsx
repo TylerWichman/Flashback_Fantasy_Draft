@@ -18,12 +18,14 @@ export default function DraftBoard({
   draftState,
   humanPicks,
   onPick,
+  disabled = false,
 }: {
   puzzle: DailyPuzzle;
   board: BoardResponse;
   draftState: AdvanceResponse;
   humanPicks: string[];
   onPick: (playerId: string) => void;
+  disabled?: boolean;
 }) {
   const [showFullBoard, setShowFullBoard] = useState(false);
 
@@ -150,8 +152,9 @@ export default function DraftBoard({
                     <td className="px-3 py-2">{player.team}</td>
                     <td className="px-3 py-2">
                       <button
-                        className="rounded bg-black px-3 py-1 text-xs text-white dark:bg-white dark:text-black"
+                        className="rounded bg-black px-3 py-1 text-xs text-white disabled:opacity-40 dark:bg-white dark:text-black"
                         onClick={() => onPick(player.player_id)}
+                        disabled={disabled}
                       >
                         Draft
                       </button>
@@ -181,8 +184,9 @@ export default function DraftBoard({
                     </span>
                   </span>
                   <button
-                    className="shrink-0 rounded bg-black px-3 py-1.5 text-xs text-white dark:bg-white dark:text-black"
+                    className="shrink-0 rounded bg-black px-3 py-1.5 text-xs text-white disabled:opacity-40 dark:bg-white dark:text-black"
                     onClick={() => onPick(player.player_id)}
+                    disabled={disabled}
                   >
                     Draft
                   </button>
