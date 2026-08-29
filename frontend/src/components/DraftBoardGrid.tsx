@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { LEAGUE_SIZE } from "@/lib/schedule";
 import { ROSTER_SIZE } from "@/lib/rosterRules";
 import { teamLabel } from "@/lib/bots";
@@ -28,8 +31,17 @@ export default function DraftBoardGrid({
   const bySlotRound = new Map<string, DraftPick>();
   for (const p of picks) bySlotRound.set(`${p.round}_${p.slot}`, p);
 
+  const humanColRef = useRef<HTMLTableCellElement>(null);
+
+  // On narrow screens the 10-column grid needs horizontal scrolling -- bring
+  // the human's own column into view automatically rather than making them
+  // hunt for it among the other 9 on mount.
+  useEffect(() => {
+    humanColRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, []);
+
   return (
-    <div className="overflow-x-auto rounded border">
+    <div className="min-w-0 overflow-x-auto rounded border">
       <table className="w-full border-collapse text-center text-xs">
         <thead>
           <tr>
@@ -37,6 +49,7 @@ export default function DraftBoardGrid({
             {slots.map((slot) => (
               <th
                 key={slot}
+                ref={slot === humanSlot ? humanColRef : undefined}
                 className={`min-w-[92px] border-b border-l px-1 py-1.5 font-medium ${
                   slot === humanSlot
                     ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"

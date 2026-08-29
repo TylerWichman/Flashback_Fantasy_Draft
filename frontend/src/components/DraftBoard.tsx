@@ -30,7 +30,7 @@ export default function DraftBoard({
   const windowRows = isHumanOnClock ? buildAvailableWindow(available, humanPicks, playersById) : [];
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 p-4">
+    <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-4 p-4">
       <div>
         <p className="text-sm text-zinc-500">
           {puzzle.date} · {puzzle.season} season · you are drafting from slot {puzzle.human_slot}
@@ -58,7 +58,9 @@ export default function DraftBoard({
             <h2 className="border-b bg-zinc-100 px-3 py-2 text-sm font-medium dark:bg-zinc-900">
               Available players
             </h2>
-            <table className="w-full text-left text-sm">
+
+            {/* Desktop/tablet: full table, unchanged. */}
+            <table className="hidden w-full text-left text-sm sm:table">
               <thead>
                 <tr className="text-zinc-400">
                   <th className="px-3 py-2">ADP</th>
@@ -94,6 +96,35 @@ export default function DraftBoard({
                 ))}
               </tbody>
             </table>
+
+            {/* Mobile: compact card rows instead of a 5-column table. */}
+            <ul className="sm:hidden">
+              {windowRows.map(({ player, urgent }) => (
+                <li
+                  key={player.player_id}
+                  className="flex items-center justify-between gap-2 border-t px-3 py-2 first:border-t-0"
+                >
+                  <span className="w-9 shrink-0 text-xs text-zinc-400">{player.adp.toFixed(1)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{player.name}</span>
+                    <span className="block text-xs text-zinc-400">
+                      {player.position} · {player.team}
+                      {urgent && (
+                        <span className="ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                          need {player.position}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <button
+                    className="shrink-0 rounded bg-black px-3 py-1.5 text-xs text-white dark:bg-white dark:text-black"
+                    onClick={() => onPick(player.player_id)}
+                  >
+                    Draft
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
