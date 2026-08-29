@@ -1,8 +1,13 @@
+"use client";
+
+import { useState } from "react";
 import { teamLabel } from "@/lib/bots";
 import { assignDisplayLineup } from "@/lib/rosterAssign";
 import { buildAvailableWindow } from "@/lib/availableWindow";
 import DraftBoardGrid from "./DraftBoardGrid";
 import type { AdvanceResponse, BoardResponse, DailyPuzzle, Player } from "@/lib/types";
+
+const RECENT_PICKS_SHOWN = 6;
 
 // SPEC.md Section 15 (revised): grid-style draft board (center) + a
 // 5-player available window (bottom) + my team (side panel), all backed by
@@ -20,6 +25,8 @@ export default function DraftBoard({
   humanPicks: string[];
   onPick: (playerId: string) => void;
 }) {
+  const [showFullBoard, setShowFullBoard] = useState(false);
+
   const playersById: Record<string, Player> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
 
@@ -28,6 +35,7 @@ export default function DraftBoard({
   const isHumanOnClock = !draftState.is_complete && draftState.on_the_clock === puzzle.human_slot;
   const myRoster = assignDisplayLineup(humanPicks, playersById);
   const windowRows = isHumanOnClock ? buildAvailableWindow(available, humanPicks, playersById) : [];
+  const recentPicks = [...draftState.picks].sort((a, b) => b.overall_pick - a.overall_pick).slice(0, RECENT_PICKS_SHOWN);
 
   return (
     <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-4 p-4">
@@ -44,13 +52,69 @@ export default function DraftBoard({
         </p>
       </div>
 
-      <DraftBoardGrid
-        picks={draftState.picks}
-        humanSlot={puzzle.human_slot}
-        playersById={playersById}
-        onTheClock={draftState.on_the_clock}
-        currentRound={draftState.round}
-      />
+      {/* Desktop/tablet: the full 10-column grid, always visible, unchanged. */}
+      <div className="hidden sm:block">
+        <DraftBoardGrid
+          picks={draftState.picks}
+          humanSlot={puzzle.human_slot}
+          playersById={playersById}
+          onTheClock={draftState.on_the_clock}
+          currentRound={draftState.round}
+        />
+      </div>
+
+      {/* Mobile: a 10-column grid doesn't fit a phone screen without constant
+          side-scrolling, so the default view is a compact recent-picks list
+          instead -- the full grid is still there, just opt-in behind a
+          toggle, for anyone who wants to see the whole board. */}
+      <div className="sm:hidden">
+        {!showFullBoard ? (
+          <div className="rounded border">
+            <div className="flex items-center justify-between border-b bg-zinc-100 px-3 py-2 dark:bg-zinc-900">
+              <h2 className="text-sm font-medium">Recent picks</h2>
+              <button className="text-xs text-zinc-500 underline" onClick={() => setShowFullBoard(true)}>
+                View full board
+              </button>
+            </div>
+            {recentPicks.length === 0 ? (
+              <p className="px-3 py-3 text-sm text-zinc-400">No picks yet.</p>
+            ) : (
+              <ul>
+                {recentPicks.map((pick) => {
+                  const player = playersById[pick.player_id];
+                  return (
+                    <li
+                      key={pick.overall_pick}
+                      className={`flex items-center justify-between gap-2 border-t px-3 py-2 text-sm first:border-t-0 ${
+                        pick.slot === puzzle.human_slot ? "bg-blue-50/60 dark:bg-blue-950/40" : ""
+                      }`}
+                    >
+                      <span className="w-24 shrink-0 whitespace-nowrap text-xs text-zinc-400">
+                        R{pick.round} · {teamLabel(pick.slot, puzzle.human_slot)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{player?.name}</span>
+                      <span className="shrink-0 text-xs text-zinc-400">{player?.position}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <button className="self-start text-xs text-zinc-500 underline" onClick={() => setShowFullBoard(false)}>
+              Hide full board
+            </button>
+            <DraftBoardGrid
+              picks={draftState.picks}
+              humanSlot={puzzle.human_slot}
+              playersById={playersById}
+              onTheClock={draftState.on_the_clock}
+              currentRound={draftState.round}
+            />
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_260px]">
         {isHumanOnClock && (
