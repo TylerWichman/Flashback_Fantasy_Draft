@@ -1,4 +1,4 @@
-# Ring Chasing
+# Flashback Fantasy Draft
 
 A daily fantasy football draft puzzle. Every player gets the same real historical
 NFL season and the same draft slot, snake-drafts a 12-man roster against 9 bots
