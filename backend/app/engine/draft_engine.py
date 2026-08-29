@@ -13,6 +13,7 @@ from app.models import (
     Position,
 )
 from app.engine.bots import pick_for_bot
+from app.engine.roster_rules import build_available_window
 
 
 def snake_order(league_size: int = LEAGUE_SIZE, rounds: int = ROUNDS) -> list[int]:
@@ -40,10 +41,13 @@ def advance_draft(
     until either the human is on the clock or the draft is complete.
     Returns the full board state.
 
-    If `pick_windows` is passed, the still-available player pool is appended
-    to it immediately before each human pick is applied -- this is how the
-    "optimal roster" feature (app/engine/optimal.py) recovers, after the
-    fact, exactly what the human could have chosen at each of their turns.
+    If `pick_windows` is passed, the exact 5-player window DraftBoard.tsx
+    would have shown (legal-only, top-ADP, urgent positions pinned -- see
+    roster_rules.build_available_window) is appended to it immediately
+    before each human pick is applied -- this is how the "optimal roster"
+    feature (app/engine/optimal.py) recovers, after the fact, exactly what
+    the human could actually have clicked at each of their turns, not the
+    full remaining board.
     """
     order = snake_order()
 
@@ -68,7 +72,8 @@ def advance_draft(
                     "round": round_num,
                 }
             if pick_windows is not None:
-                pick_windows.append(available)
+                window = build_available_window(available, pos_counts_by_slot[slot], remaining_for_team)
+                pick_windows.append(window)
             player_id = human_picks[human_pick_cursor]
             human_pick_cursor += 1
             if player_id in drafted_ids:

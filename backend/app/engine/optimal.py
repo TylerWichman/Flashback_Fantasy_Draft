@@ -1,20 +1,23 @@
-""""Optimal roster" reveal: given the exact sequence of players who were
-still on the board at each of the human's real picks, what's the best legal
-roster they could have drafted instead -- and what result would it have
-gotten?
+""""Optimal roster" reveal: given the exact 5-player window the human was
+actually shown at each of their real picks (see roster_rules.
+build_available_window -- same legal-only, top-ADP, urgency-pinned window
+DraftBoard.tsx renders, not the full remaining board), what's the best
+legal roster they could have drafted instead -- and what result would it
+have gotten?
 
 Bot picks are a pure function of the running draft history (see bots.py's
 `deterministic_rng`), so they are held fixed exactly as they actually
-happened; only the human's own choices are replayed hypothetically. Because
-players only ever leave the board and never return, the pool available at
-human pick i is a superset of the pool available at pick i+1 -- each
-player's availability is a prefix of the human's pick sequence. Combined
-with the fixed roster template (1 QB, 2 RB, 2 WR, 1 TE, 3 FLEX, 3 BENCH),
-picking the point-maximizing legal roster is exactly a min-cost bipartite
-matching: one side is the 12 pick-windows, the other is the 12 roster slots,
-and a player can only be assigned to a pick-window they were actually
-available in and a roster slot their position is eligible for. Solved here
-with a small min-cost max-flow (successive shortest augmenting paths).
+happened; only the human's own choices are replayed hypothetically. Note
+that because each window is only the top-ADP legal 5 (not "everyone still
+undrafted"), a player passed over at pick i can re-enter a later window at
+pick i+1 if the field ahead of them thins out -- windows are NOT nested the
+way the full remaining-pool snapshots would be. The min-cost-flow
+formulation below doesn't rely on any such nesting, though: it's a general
+bipartite matching between the 12 pick-windows and the 12 roster-slot
+templates (1 QB, 2 RB, 2 WR, 1 TE, 3 FLEX, 3 BENCH), where a player can only
+be assigned to a pick-window they actually appeared in and a roster slot
+their position is eligible for. Solved here with a small min-cost max-flow
+(successive shortest augmenting paths).
 """
 
 from dataclasses import dataclass

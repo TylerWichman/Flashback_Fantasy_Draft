@@ -79,8 +79,8 @@ export default function ResultsSummary({
           The optimal team you could have drafted
         </h2>
         <p className="px-3 pt-2 text-xs text-zinc-500">
-          Best legal roster from exactly what was on the board at each of your picks — everything
-          else about the draft (bot picks, schedule) stays the same.
+          Best legal roster from exactly the 5 options you were actually shown at each of your
+          picks — everything else about the draft (bot picks, schedule) stays the same.
         </p>
         <ul className="px-3 py-2 text-sm">
           {optimalRows.map((row, i) => (

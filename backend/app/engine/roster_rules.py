@@ -7,10 +7,12 @@ TEs and only one pick left, since that pick can no longer cover the
 dedicated TE slot.
 """
 
-from app.models import Position, ROSTER_SIZE
+from app.models import Player, Position, ROSTER_SIZE
 
 DEDICATED_MINIMUMS = {Position.QB: 1, Position.RB: 2, Position.WR: 2, Position.TE: 1}
 FLEX_POOL_TOTAL = 8  # 2 RB + 2 WR + 1 TE + 3 FLEX, all drawn from RB/WR/TE
+WINDOW_SIZE = 5
+URGENCY_SLACK_THRESHOLD = 2  # ported from frontend/src/lib/rosterRules.ts
 
 
 def _min_remaining_needed(pos_counts: dict[Position, int]) -> int:
@@ -41,3 +43,50 @@ def is_legal_pick(pos_counts: dict[Position, int], remaining_picks: int, candida
 
 def legal_positions(pos_counts: dict[Position, int], remaining_picks: int) -> set[Position]:
     return {p for p in Position if is_legal_pick(pos_counts, remaining_picks, p)}
+
+
+def urgent_positions(pos_counts: dict[Position, int], remaining_picks: int) -> list[Position]:
+    """A dedicated position becomes "urgent" once slack (remaining picks
+    beyond the hard minimum requirement) drops to URGENCY_SLACK_THRESHOLD or
+    below -- ported from frontend/src/lib/rosterRules.ts so the backend can
+    reconstruct exactly which 5 players a human pick actually saw (see
+    build_available_window)."""
+    slack = remaining_picks - _min_remaining_needed(pos_counts)
+    if slack > URGENCY_SLACK_THRESHOLD:
+        return []
+    return [p for p in Position if pos_counts.get(p, 0) < DEDICATED_MINIMUMS[p]]
+
+
+def build_available_window(
+    available: list[Player], pos_counts: dict[Position, int], remaining_picks: int
+) -> list[Player]:
+    """Reconstructs the exact 5-player window DraftBoard.tsx would have
+    shown for this pick: legal-only, top-ADP, with any urgent dedicated
+    position pinned in even if it's outside the ADP top 5. Ported from
+    frontend/src/lib/availableWindow.ts -- must stay in lockstep with it,
+    since the optimal-roster reveal (app/engine/optimal.py) needs to offer
+    only what the human could actually have clicked, not the full board."""
+    legal = legal_positions(pos_counts, remaining_picks)
+    legal_candidates = sorted((p for p in available if p.position in legal), key=lambda p: p.adp)
+
+    urgent = urgent_positions(pos_counts, remaining_picks)
+    shown: set[str] = set()
+    rows: list[Player] = []
+
+    for pos in urgent:
+        if len(rows) >= WINDOW_SIZE:
+            break
+        best = next((p for p in legal_candidates if p.position == pos and p.player_id not in shown), None)
+        if best:
+            rows.append(best)
+            shown.add(best.player_id)
+
+    for p in legal_candidates:
+        if len(rows) >= WINDOW_SIZE:
+            break
+        if p.player_id in shown:
+            continue
+        rows.append(p)
+        shown.add(p.player_id)
+
+    return rows
