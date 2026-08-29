@@ -1,4 +1,10 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Footer from "./Footer";
+import Instructions from "./Instructions";
+
+const SEEN_INSTRUCTIONS_KEY = "ringchasing_seen_instructions";
 
 export default function FrontPage({
   onPlay,
@@ -9,6 +15,19 @@ export default function FrontPage({
   loading: boolean;
   error: string | null;
 }) {
+  const [showInstructions, setShowInstructions] = useState(false);
+
+  useEffect(() => {
+    if (!localStorage.getItem(SEEN_INSTRUCTIONS_KEY)) {
+      setShowInstructions(true);
+    }
+  }, []);
+
+  function closeInstructions() {
+    localStorage.setItem(SEEN_INSTRUCTIONS_KEY, "1");
+    setShowInstructions(false);
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center">
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
@@ -25,7 +44,14 @@ export default function FrontPage({
         >
           {loading ? "Loading…" : "Play"}
         </button>
+        <button
+          className="text-xs text-zinc-400 underline"
+          onClick={() => setShowInstructions(true)}
+        >
+          How to play
+        </button>
       </div>
+      {showInstructions && <Instructions onClose={closeInstructions} />}
       <Footer />
     </div>
   );
