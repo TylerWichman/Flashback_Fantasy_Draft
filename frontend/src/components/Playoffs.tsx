@@ -184,7 +184,7 @@ export default function Playoffs({
     }
 
     if (stage === "champion") {
-      if (championBeat < 2) {
+      if (championBeat < 1) {
         setChampionBeat((b) => b + 1);
       } else {
         onDone();
@@ -355,14 +355,13 @@ export default function Playoffs({
 
       {stage === "champion" && (
         <div className="pop-in flex flex-1 flex-col items-center justify-center gap-4">
-          {championBeat === 0 && <p className="text-2xl font-medium">Championship point...</p>}
-          {championBeat === 1 && (
+          {championBeat === 0 && (
             <>
               <ChampionshipRing season={season} size={180} />
               <p className="text-4xl font-extrabold">Champion!</p>
             </>
           )}
-          {championBeat >= 2 && (
+          {championBeat >= 1 && (
             <>
               <ChampionshipRing season={season} size={120} />
               <p className="text-2xl font-bold">{teamLabel(humanSlot, humanSlot)} won it all.</p>
