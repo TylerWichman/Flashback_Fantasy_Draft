@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Win the Ring",
+  title: "Ring Chasing",
   description: "A daily fantasy football draft puzzle — draft a real historical season, see how it plays out.",
 };
 

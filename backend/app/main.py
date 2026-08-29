@@ -8,7 +8,7 @@ from app.data_access import available_seasons, load_season_bundle
 from app.daily import NoDataAvailableError, todays_puzzle
 from app.engine.draft_engine import DraftError, advance_draft
 from app.engine.optimal import compute_optimal_roster
-from app.engine.simulation import simulate_season
+from app.engine.simulation import playoff_outcome, simulate_season
 from app.models import LEAGUE_SIZE
 
 app = FastAPI(title="Daily Fantasy Draft Game API")
@@ -92,6 +92,7 @@ def simulate(req: DraftRequest):
         rosters[pick.slot].append(pick.player_id)
 
     sim = simulate_season(req.season, rosters, bundle["weekly_stats"], bundle["players_by_id"])
+    sim["result_stage"] = playoff_outcome(req.human_slot, sim["playoff_seeds"], sim["playoff_results"])
 
     pick_windows: list = []
     advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"], pick_windows)
@@ -117,5 +118,6 @@ def simulate(req: DraftRequest):
         "points_for": optimal_standing["points_for"],
         "made_playoffs": req.human_slot in optimal_sim["playoff_seeds"],
         "champion": optimal_sim["playoff_results"]["final"]["champion"] == req.human_slot,
+        "result_stage": playoff_outcome(req.human_slot, optimal_sim["playoff_seeds"], optimal_sim["playoff_results"]),
     }
     return sim

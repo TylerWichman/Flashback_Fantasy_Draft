@@ -50,6 +50,8 @@ export interface DraftReplacement {
   overall_pick: number;
 }
 
+export type ResultStage = "missed_playoffs" | "lost_round1" | "lost_semis" | "runner_up" | "champion";
+
 export interface OptimalResult {
   roster: string[]; // player_ids, ordered QB/RB/RB/WR/WR/TE/FLEX/FLEX/FLEX/BENCH/BENCH/BENCH
   replaces: DraftReplacement[]; // same order as roster -- the human's actual pick each optimal player stands in for
@@ -58,6 +60,7 @@ export interface OptimalResult {
   points_for: number;
   made_playoffs: boolean;
   champion: boolean;
+  result_stage: ResultStage;
 }
 
 export interface BoxScoreEntry {
@@ -79,5 +82,6 @@ export interface SimulateResponse {
     semis: { pairs: number[][]; winners: number[] };
     final: { pair: number[]; champion: number };
   };
+  result_stage: ResultStage;
   optimal: OptimalResult;
 }
