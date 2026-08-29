@@ -8,6 +8,13 @@ export async function getDaily(): Promise<DailyPuzzle> {
   return res.json();
 }
 
+export async function getSeasons(): Promise<number[]> {
+  const res = await fetch(`${API_BASE}/api/seasons`);
+  if (!res.ok) throw new Error("Failed to load seasons");
+  const data = await res.json();
+  return data.seasons;
+}
+
 export async function getBoard(season: number, humanSlot: number): Promise<BoardResponse> {
   const res = await fetch(`${API_BASE}/api/board?season=${season}&human_slot=${humanSlot}`);
   if (!res.ok) throw new Error("Failed to load draft board");

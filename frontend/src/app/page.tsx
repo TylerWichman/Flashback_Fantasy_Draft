@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { advanceDraft, getBoard, getDaily, simulate } from "@/lib/api";
+import { advanceDraft, getBoard, getDaily, getSeasons, simulate } from "@/lib/api";
+import { LEAGUE_SIZE } from "@/lib/schedule";
 import DraftBoard from "@/components/DraftBoard";
 import FrontPage from "@/components/FrontPage";
 import Playoffs from "@/components/Playoffs";
@@ -49,6 +50,40 @@ export default function Home() {
           setLoading(false);
           setError("Couldn't reach the server. It may be waking up from being idle -- please try again.");
           setRetryAction(() => handlePlay);
+          return;
+        }
+        setLoadingMessage("Waking up the server…");
+        await sleep(3000);
+      }
+    }
+  }
+
+  // Unlimited bonus rounds after the daily puzzle: a fresh random
+  // season + slot each time, replayed through the exact same flow. The
+  // official daily puzzle itself is untouched -- this only ever fires from
+  // the results screen's "Play again" button.
+  async function handlePlayAgain() {
+    setError(null);
+    setLoading(true);
+    setLoadingMessage("Loading…");
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        const seasons = await getSeasons();
+        const season = seasons[Math.floor(Math.random() * seasons.length)];
+        const human_slot = Math.floor(Math.random() * LEAGUE_SIZE) + 1;
+        setPuzzle({ date: "Bonus round", season, human_slot });
+        setHumanPicks([]);
+        setBoard(null);
+        setDraftState(null);
+        setSimResult(null);
+        setPhase("reveal");
+        setLoading(false);
+        return;
+      } catch (e) {
+        if (attempt === 4) {
+          setLoading(false);
+          setError("Couldn't reach the server. It may be waking up from being idle -- please try again.");
+          setRetryAction(() => handlePlayAgain);
           return;
         }
         setLoadingMessage("Waking up the server…");
@@ -152,7 +187,9 @@ export default function Home() {
   }
 
   if (phase === "results" && puzzle && simResult && board) {
-    return <ResultsSummary sim={simResult} humanSlot={puzzle.human_slot} board={board} />;
+    return (
+      <ResultsSummary sim={simResult} humanSlot={puzzle.human_slot} board={board} onPlayAgain={handlePlayAgain} />
+    );
   }
 
   return null;

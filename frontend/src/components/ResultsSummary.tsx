@@ -45,10 +45,12 @@ export default function ResultsSummary({
   sim,
   humanSlot,
   board,
+  onPlayAgain,
 }: {
   sim: SimulateResponse;
   humanSlot: number;
   board: BoardResponse;
+  onPlayAgain: () => void;
 }) {
   const champion = sim.playoff_results.final.champion;
   const humanStanding = sim.standings.find((row) => row.slot === humanSlot)!;
@@ -119,6 +121,14 @@ export default function ResultsSummary({
         </div>
         <p className="px-3 pb-3 text-xs text-zinc-500">{optimalOutcome(sim.optimal.result_stage)}</p>
       </div>
+
+      <button
+        className="rounded-full bg-black px-8 py-3 text-sm font-semibold text-white transition hover:scale-105 dark:bg-white dark:text-black"
+        onClick={onPlayAgain}
+      >
+        Play again
+      </button>
+      <p className="text-xs text-zinc-400">Unlimited bonus rounds — a new random season and slot each time.</p>
 
       <Footer />
     </div>
