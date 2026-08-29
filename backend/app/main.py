@@ -8,7 +8,7 @@ from app.data_access import available_seasons, load_season_bundle
 from app.daily import NoDataAvailableError, todays_puzzle
 from app.engine.draft_engine import DraftError, advance_draft
 from app.engine.optimal import compute_optimal_roster
-from app.engine.simulation import playoff_outcome, simulate_season
+from app.engine.simulation import simulate_season
 from app.models import LEAGUE_SIZE
 
 app = FastAPI(title="Daily Fantasy Draft Game API")
@@ -19,13 +19,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-def round_pick_label(round_num: int, human_slot: int) -> str:
-    """"Round.Pick" label for the human's own pick in a given round of a
-    snake draft, e.g. slot 1 is "1.1" in round 1 and "2.10" in round 2."""
-    pick_in_round = human_slot if round_num % 2 == 1 else LEAGUE_SIZE + 1 - human_slot
-    return f"{round_num}.{pick_in_round}"
 
 
 class DraftRequest(BaseModel):
@@ -99,23 +92,20 @@ def simulate(req: DraftRequest):
         rosters[pick.slot].append(pick.player_id)
 
     sim = simulate_season(req.season, rosters, bundle["weekly_stats"], bundle["players_by_id"])
-    sim["result_stage"] = playoff_outcome(req.human_slot, sim["playoff_seeds"], sim["playoff_results"])
 
     pick_windows: list = []
     advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"], pick_windows)
-    optimal_picks, draft_round = compute_optimal_roster(pick_windows, bundle["weekly_stats"])
+    optimal_picks = compute_optimal_roster(pick_windows, bundle["weekly_stats"])
     optimal_rosters = {**rosters, req.human_slot: optimal_picks}
     optimal_sim = simulate_season(req.season, optimal_rosters, bundle["weekly_stats"], bundle["players_by_id"])
     optimal_standing = next(s for s in optimal_sim["standings"] if s["slot"] == req.human_slot)
 
     sim["optimal"] = {
         "roster": optimal_picks,
-        "draft_labels": [round_pick_label(draft_round[pid], req.human_slot) for pid in optimal_picks],
         "lineup": optimal_sim["lineups"][req.human_slot],
         "record": {"wins": optimal_standing["wins"], "losses": optimal_standing["losses"]},
         "points_for": optimal_standing["points_for"],
         "made_playoffs": req.human_slot in optimal_sim["playoff_seeds"],
         "champion": optimal_sim["playoff_results"]["final"]["champion"] == req.human_slot,
-        "result_stage": playoff_outcome(req.human_slot, optimal_sim["playoff_seeds"], optimal_sim["playoff_results"]),
     }
     return sim

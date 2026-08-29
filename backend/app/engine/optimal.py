@@ -108,16 +108,11 @@ class _MinCostFlow:
 def compute_optimal_roster(
     pick_windows: list[list[Player]],
     weekly_stats: dict[str, dict[int, dict]],
-) -> tuple[list[str], dict[str, int]]:
+) -> list[str]:
     """pick_windows[i] = players available at the human's (i+1)-th pick.
-    Returns (roster, draft_round):
-    - roster: the optimal 12 player_ids, ordered to match ROSTER_TEMPLATE
-      (dedicated slots, then FLEX, then BENCH) so it can be fed straight
-      into simulate_season's draft-order-based lineup assignment.
-    - draft_round: player_id -> the round (1-indexed) the flow solution
-      actually drew them from, i.e. which of the human's real turns you'd
-      have needed to take them on -- since pick_windows[i] corresponds
-      1:1 with round i+1 (the human picks exactly once per round)."""
+    Returns the optimal 12 player_ids, ordered to match ROSTER_TEMPLATE
+    (dedicated slots, then FLEX, then BENCH) so it can be fed straight into
+    simulate_season's draft-order-based lineup assignment."""
     n_picks = len(pick_windows)
     n_slots = len(ROSTER_TEMPLATE)
 
@@ -180,18 +175,4 @@ def compute_optimal_roster(
                 roster[slot_i] = player_ids[idx]
                 break
 
-    # Decode which round (pick-window) each chosen player actually came
-    # from: for each pick-window node, find the forward edge carrying flow
-    # into a player's "in" node.
-    draft_round: dict[str, int] = {}
-    for i in range(n_picks):
-        pick_node = PICK_BASE + i
-        for eid in mcmf.graph[pick_node]:
-            e = mcmf.edges[eid]
-            if e.cap == 1 and e.flow > 0:
-                player_in = e.to
-                idx = (player_in - PLAYER_BASE) // 2
-                draft_round[player_ids[idx]] = i + 1
-                break
-
-    return [pid for pid in roster if pid is not None], draft_round
+    return [pid for pid in roster if pid is not None]

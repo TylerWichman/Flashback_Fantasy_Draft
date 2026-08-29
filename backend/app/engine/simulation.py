@@ -174,12 +174,6 @@ def simulate_season(
     fa, fb = semi_winners
     champion = fa if weekly_scores[po_weeks[2]][fa] > weekly_scores[po_weeks[2]][fb] else fb
 
-    playoff_results = {
-        "round1": {"3v6": r1[0], "4v5": r1[1], "winners": {"3v6": w36, "4v5": w45}},
-        "semis": {"pairs": semi_pairs, "winners": semi_winners},
-        "final": {"pair": (fa, fb), "champion": champion},
-    }
-
     return {
         "weekly_scores": weekly_scores,
         "box_scores": box_scores,
@@ -187,20 +181,10 @@ def simulate_season(
             {"slot": slot, **stats} for slot, stats in standings
         ],
         "playoff_seeds": seeds,
-        "playoff_results": playoff_results,
+        "playoff_results": {
+            "round1": {"3v6": r1[0], "4v5": r1[1], "winners": {"3v6": w36, "4v5": w45}},
+            "semis": {"pairs": semi_pairs, "winners": semi_winners},
+            "final": {"pair": (fa, fb), "champion": champion},
+        },
         "lineups": {slot: {pid: st.value for pid, st in lu.items()} for slot, lu in lineups.items()},
     }
-
-
-def playoff_outcome(slot: int, seeds: list[int], playoff_results: dict) -> str:
-    """Where a team's season ended: "missed_playoffs", "lost_round1",
-    "lost_semis", "runner_up", or "champion"."""
-    if slot not in seeds:
-        return "missed_playoffs"
-    if slot == playoff_results["final"]["champion"]:
-        return "champion"
-    if slot in playoff_results["final"]["pair"]:
-        return "runner_up"
-    if any(slot in pair for pair in playoff_results["semis"]["pairs"]):
-        return "lost_semis"
-    return "lost_round1"
