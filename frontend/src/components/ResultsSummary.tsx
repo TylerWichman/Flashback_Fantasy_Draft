@@ -58,7 +58,7 @@ export default function ResultsSummary({
   const champion = sim.playoff_results.final.champion;
   const humanStanding = sim.standings.find((row) => row.slot === humanSlot)!;
 
-  const playersById: Record<string, { name: string; position: string; team: string }> = {};
+  const playersById: Record<string, { name: string; position: string }> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
 
   // Shown exactly like a real draft pick (round/pick, name, position · team
@@ -119,9 +119,7 @@ export default function ResultsSummary({
                 R{row.replaces.round} · Pick {row.replaces.overall_pick}
               </span>
               <span className="min-w-0 flex-1 truncate">{row.player?.name ?? "—"}</span>
-              <span className="shrink-0 text-right text-xs text-zinc-400">
-                {row.player?.position} · {row.player?.team}
-              </span>
+              <span className="shrink-0 text-right text-xs text-zinc-400">{row.player?.position}</span>
             </li>
           ))}
         </ul>
