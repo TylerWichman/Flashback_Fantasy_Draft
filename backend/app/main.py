@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app.data_access import available_seasons, load_season_bundle
 from app.daily import NoDataAvailableError, todays_puzzle
 from app.engine.draft_engine import DraftError, advance_draft
-from app.engine.optimal import compute_optimal_roster
+from app.engine.optimal import compute_optimal_roster, refine_for_true_points
 from app.engine.simulation import playoff_outcome, simulate_season
 from app.models import LEAGUE_SIZE
 
@@ -97,6 +97,7 @@ def simulate(req: DraftRequest):
     pick_windows: list = []
     advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"], pick_windows)
     optimal_picks, draft_round = compute_optimal_roster(pick_windows, bundle["weekly_stats"])
+    optimal_picks = refine_for_true_points(optimal_picks, req.season, bundle["weekly_stats"], bundle["players_by_id"])
     optimal_rosters = {**rosters, req.human_slot: optimal_picks}
     optimal_sim = simulate_season(req.season, optimal_rosters, bundle["weekly_stats"], bundle["players_by_id"])
     optimal_standing = next(s for s in optimal_sim["standings"] if s["slot"] == req.human_slot)

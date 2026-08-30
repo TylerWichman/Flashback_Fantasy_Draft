@@ -21,9 +21,12 @@ their position is eligible for. Solved here with a small min-cost max-flow
 """
 
 from dataclasses import dataclass
+from itertools import combinations
 
 from app.models import FLEX_ELIGIBLE, Player, Position
 from app.engine.scoring import score_week
+from app.engine.schedule import regular_season_weeks
+from app.engine.simulation import assign_starting_lineup, score_team_week
 
 ROSTER_TEMPLATE: list[tuple[str, set[Position] | None]] = (
     [("QB", {Position.QB})]
@@ -149,20 +152,33 @@ def compute_optimal_roster(
 
     for pid, idx in player_index.items():
         p_in, p_out = PLAYER_BASE + 2 * idx, PLAYER_BASE + 2 * idx + 1
-        mcmf.add_edge(p_in, p_out, 1, -values[pid])
+        mcmf.add_edge(p_in, p_out, 1, 0.0)
 
     for i, window in enumerate(pick_windows):
         for p in window:
             idx = player_index[p.player_id]
             mcmf.add_edge(PICK_BASE + i, PLAYER_BASE + 2 * idx, 1, 0.0)
 
-    for slot_i, (_, eligible) in enumerate(ROSTER_TEMPLATE):
+    # Value is credited on the player->slot edge, not the player's own edge,
+    # and only for STARTING slots -- bench points never actually count
+    # toward the simulated result (short of a rare DNP substitution), so a
+    # bench assignment must not earn the same credit as a starting one, or
+    # the solver is indifferent between "the better player starts" and "the
+    # better player rides the bench" as long as both end up rostered
+    # somehow. Bench edges get a tiny fraction of the value instead, purely
+    # as a tiebreaker so leftover bench depth still favors the stronger
+    # players once every starting slot is already optimally filled -- too
+    # small to ever outweigh an actual starting-slot placement.
+    BENCH_TIEBREAK_WEIGHT = 1e-6
+    for slot_i, (slot_type, eligible) in enumerate(ROSTER_TEMPLATE):
         slot_node = SLOT_BASE + slot_i
         mcmf.add_edge(slot_node, SINK, 1, 0.0)
+        is_bench = slot_type == "BENCH"
         for pid, idx in player_index.items():
             if eligible is None or distinct_players[pid].position in eligible:
                 p_out = PLAYER_BASE + 2 * idx + 1
-                mcmf.add_edge(p_out, slot_node, 1, 0.0)
+                weight = BENCH_TIEBREAK_WEIGHT if is_bench else 1.0
+                mcmf.add_edge(p_out, slot_node, 1, -values[pid] * weight)
 
     target_flow = min(n_picks, n_slots)
     mcmf.min_cost_flow(source, SINK, target_flow)
@@ -198,3 +214,77 @@ def compute_optimal_roster(
                 break
 
     return [pid for pid in roster if pid is not None], draft_round
+
+
+def _true_regular_season_points(
+    draft_order: list[str],
+    season: int,
+    weekly_stats: dict[str, dict[int, dict]],
+    players_by_id: dict[str, Player],
+) -> float:
+    lineup = assign_starting_lineup(draft_order, players_by_id)
+    total = 0.0
+    for week in regular_season_weeks(season):
+        pts, _ = score_team_week(lineup, week, weekly_stats, players_by_id)
+        total += pts
+    return total
+
+
+def refine_for_true_points(
+    roster: list[str],
+    season: int,
+    weekly_stats: dict[str, dict[int, dict]],
+    players_by_id: dict[str, Player],
+) -> list[str]:
+    """compute_optimal_roster picks the 12-player SET using each player's
+    own raw season point total as a value proxy -- cheap, but only a proxy,
+    since a bench player's points essentially never count for real (only a
+    rare bye/DNP substitution ever cashes them in). This function replaces
+    that approximation with the real thing for the one part it actually
+    matters: given that same fixed set of 12 players, it brute-forces every
+    legal starter/bench arrangement and *actually* re-runs the week-by-week
+    simulation for each one -- same bench-auto-sub-on-real-DNP logic real
+    games use (assign_starting_lineup + score_team_week) -- to find the
+    arrangement that truly maximizes regular-season points, not an
+    approximation of it. The 12-player set itself is untouched; only who
+    starts vs. sits changes.
+
+    The search space is small enough to brute-force outright: with only 4
+    positions and a 12-player roster, the number of legal partitions
+    (which QB/2 RB/2 WR/TE start, which 3 of the rest fill FLEX) is at most
+    a few thousand even in a skewed-position roster, and each evaluation is
+    cheap (a regular season is ~13-17 weeks of simple lookups)."""
+    by_pos: dict[Position, list[str]] = {}
+    for pid in roster:
+        by_pos.setdefault(players_by_id[pid].position, []).append(pid)
+
+    qbs = by_pos.get(Position.QB, [])
+    rbs = by_pos.get(Position.RB, [])
+    wrs = by_pos.get(Position.WR, [])
+    tes = by_pos.get(Position.TE, [])
+    if len(qbs) < 1 or len(rbs) < 2 or len(wrs) < 2 or len(tes) < 1:
+        return roster  # shouldn't happen given upstream legality; don't crash if it somehow does
+
+    best_points = -1.0
+    best_order = roster
+
+    for qb in qbs:
+        for rb_pair in combinations(rbs, 2):
+            remaining_rb = [r for r in rbs if r not in rb_pair]
+            for wr_pair in combinations(wrs, 2):
+                remaining_wr = [w for w in wrs if w not in wr_pair]
+                for te in tes:
+                    remaining_te = [t for t in tes if t != te]
+                    flex_pool = remaining_rb + remaining_wr + remaining_te
+                    if len(flex_pool) < 3:
+                        continue
+                    for flex_trio in combinations(flex_pool, 3):
+                        starters = {qb, *rb_pair, *wr_pair, te, *flex_trio}
+                        bench = [pid for pid in roster if pid not in starters]
+                        draft_order = [qb, *rb_pair, *wr_pair, te, *flex_trio, *bench]
+                        points = _true_regular_season_points(draft_order, season, weekly_stats, players_by_id)
+                        if points > best_points:
+                            best_points = points
+                            best_order = draft_order
+
+    return best_order
