@@ -63,11 +63,19 @@ export default function ResultsSummary({
   const playersById: Record<string, { name: string; position: string }> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
 
-  const optimalRows = sim.optimal.roster.map((playerId, i) => ({
-    slot: SLOT_ORDER[i] ?? sim.optimal.lineup[playerId],
-    player: playersById[playerId],
-    replaces: sim.optimal.replaces[i],
-  }));
+  // Labeled by roster slot (QB/RB/.../BENCH) using the original template
+  // position, then reordered by round so the list reads like an actual
+  // draft recap (the order you'd have picked them in) rather than grouped
+  // by position -- the refine-for-true-points pass can swap which specific
+  // players land in a dedicated slot vs. FLEX, which is exactly why the
+  // round numbers don't come pre-sorted from the backend.
+  const optimalRows = sim.optimal.roster
+    .map((playerId, i) => ({
+      slot: SLOT_ORDER[i] ?? sim.optimal.lineup[playerId],
+      player: playersById[playerId],
+      replaces: sim.optimal.replaces[i],
+    }))
+    .sort((a, b) => a.replaces.round - b.replaces.round);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-4">
