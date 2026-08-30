@@ -2,8 +2,6 @@ import ChampionshipRing from "./ChampionshipRing";
 import Footer from "./Footer";
 import type { BoardResponse, ResultStage, SimulateResponse } from "@/lib/types";
 
-const SLOT_ORDER = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "FLEX", "BENCH", "BENCH", "BENCH"];
-
 function actualOutcome(stage: ResultStage): string {
   switch (stage) {
     case "champion":
@@ -60,18 +58,17 @@ export default function ResultsSummary({
   const champion = sim.playoff_results.final.champion;
   const humanStanding = sim.standings.find((row) => row.slot === humanSlot)!;
 
-  const playersById: Record<string, { name: string; position: string }> = {};
+  const playersById: Record<string, { name: string; position: string; team: string }> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
 
-  // Labeled by roster slot (QB/RB/.../BENCH) using the original template
-  // position, then reordered by round so the list reads like an actual
-  // draft recap (the order you'd have picked them in) rather than grouped
-  // by position -- the refine-for-true-points pass can swap which specific
-  // players land in a dedicated slot vs. FLEX, which is exactly why the
-  // round numbers don't come pre-sorted from the backend.
+  // Shown exactly like a real draft pick (round/pick, name, position · team
+  // -- the same format as the draft screen's own "Recent picks" list),
+  // ordered by round so it reads as an actual draft recap. No roster-slot
+  // (QB/FLEX/BENCH) label here -- that's a post-draft lineup concept that
+  // never appears while you're actually drafting, and the refine-for-
+  // true-points pass can shuffle who ends up starting vs. benched anyway.
   const optimalRows = sim.optimal.roster
     .map((playerId, i) => ({
-      slot: SLOT_ORDER[i] ?? sim.optimal.lineup[playerId],
       player: playersById[playerId],
       replaces: sim.optimal.replaces[i],
     }))
@@ -117,11 +114,13 @@ export default function ResultsSummary({
         </p>
         <ul className="px-3 py-2 text-sm">
           {optimalRows.map((row, i) => (
-            <li key={i} className="flex items-center justify-between gap-2 border-t py-1 first:border-t-0">
-              <span className="w-14 shrink-0 text-zinc-400">{row.slot}</span>
-              <span className="flex-1 truncate">{row.player?.name ?? "—"}</span>
+            <li key={i} className="flex items-center justify-between gap-2 border-t py-1.5 first:border-t-0">
+              <span className="w-24 shrink-0 whitespace-nowrap text-xs text-zinc-400">
+                R{row.replaces.round} · Pick {row.replaces.overall_pick}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{row.player?.name ?? "—"}</span>
               <span className="shrink-0 text-right text-xs text-zinc-400">
-                Round {row.replaces.round}, Pick {row.replaces.overall_pick}
+                {row.player?.position} · {row.player?.team}
               </span>
             </li>
           ))}
