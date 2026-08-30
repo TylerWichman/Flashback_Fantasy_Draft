@@ -1,15 +1,25 @@
+import logging
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 
 from app.data_access import available_seasons, load_season_bundle
 from app.daily import NoDataAvailableError, todays_puzzle
 from app.engine.draft_engine import DraftError, advance_draft
 from app.engine.optimal import compute_optimal_roster, refine_for_true_points
 from app.engine.simulation import playoff_outcome, simulate_season
+from app.logging_config import configure_logging
 from app.models import LEAGUE_SIZE
+
+configure_logging()
+logger = logging.getLogger("app")
 
 app = FastAPI(title="Daily Fantasy Draft Game API")
 
@@ -19,6 +29,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Rate limiting: /api/draft/advance and /api/simulate are the only endpoints
+# doing real compute (draft replay + full season simulation), so they're the
+# only ones limited -- everything else is a cheap lookup.
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception(
+        "unhandled exception",
+        extra={"extra_fields": {"event": "unhandled_exception", "path": request.url.path}},
+    )
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
 class DraftRequest(BaseModel):
@@ -60,12 +87,23 @@ def get_board(season: int, human_slot: int):
 
 
 @app.post("/api/draft/advance")
-def draft_advance(req: DraftRequest):
+@limiter.limit("30/minute")
+def draft_advance(request: Request, req: DraftRequest):
     bundle = load_season_bundle(req.season)
     try:
         result = advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"])
     except DraftError as e:
+        logger.warning(
+            "draft advance rejected",
+            extra={"extra_fields": {"event": "draft_error", "season": req.season, "human_slot": req.human_slot, "detail": str(e)}},
+        )
         raise HTTPException(400, str(e))
+
+    if result["is_complete"]:
+        logger.info(
+            "draft completed",
+            extra={"extra_fields": {"event": "draft_completed", "season": req.season, "human_slot": req.human_slot}},
+        )
 
     return {
         "picks": [p.model_dump() for p in result["picks"]],
@@ -77,11 +115,20 @@ def draft_advance(req: DraftRequest):
 
 
 @app.post("/api/simulate")
-def simulate(req: DraftRequest):
+@limiter.limit("30/minute")
+def simulate(request: Request, req: DraftRequest):
+    logger.info(
+        "simulate called",
+        extra={"extra_fields": {"event": "simulate_called", "season": req.season, "human_slot": req.human_slot}},
+    )
     bundle = load_season_bundle(req.season)
     try:
         result = advance_draft(req.season, req.human_slot, req.human_picks, bundle["players_by_id"])
     except DraftError as e:
+        logger.warning(
+            "simulate rejected",
+            extra={"extra_fields": {"event": "draft_error", "season": req.season, "human_slot": req.human_slot, "detail": str(e)}},
+        )
         raise HTTPException(400, str(e))
 
     if not result["is_complete"]:
