@@ -43,13 +43,13 @@ export default function DraftBoard({
     <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-4 p-4">
       <div>
         <p className="text-sm text-zinc-500">
-          {puzzle.date} · {puzzle.season} season · you are drafting from slot {puzzle.human_slot}
+          {puzzle.date} · {puzzle.season} · Team {puzzle.human_slot}
         </p>
         <p className="font-medium">
           {draftState.is_complete
             ? "Draft complete"
-            : `Round ${draftState.round}, pick ${draftState.overall_pick} — ${
-                isHumanOnClock ? "you're on the clock" : `${teamLabel(draftState.on_the_clock!, puzzle.human_slot)} is picking…`
+            : `Round ${draftState.round}, Pick ${draftState.overall_pick} — ${
+                isHumanOnClock ? "your pick" : `${teamLabel(draftState.on_the_clock!, puzzle.human_slot)} picking…`
               }`}
         </p>
       </div>
@@ -75,11 +75,11 @@ export default function DraftBoard({
             <div className="flex items-center justify-between border-b bg-zinc-100 px-3 py-2 dark:bg-zinc-900">
               <h2 className="text-sm font-medium">Recent picks</h2>
               <button className="text-xs text-zinc-500 underline" onClick={() => setShowFullBoard(true)}>
-                View full board
+                Full board
               </button>
             </div>
             {recentPicks.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-zinc-400">No picks yet.</p>
+              <p className="px-3 py-3 text-sm text-zinc-400">None yet.</p>
             ) : (
               <ul>
                 {recentPicks.map((pick) => {
@@ -105,7 +105,7 @@ export default function DraftBoard({
         ) : (
           <div className="flex flex-col gap-2">
             <button className="self-start text-xs text-zinc-500 underline" onClick={() => setShowFullBoard(false)}>
-              Hide full board
+              Hide
             </button>
             <DraftBoardGrid
               picks={draftState.picks}

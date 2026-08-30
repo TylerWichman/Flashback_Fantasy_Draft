@@ -35,8 +35,7 @@ export default function FrontPage({
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-5xl font-extrabold tracking-tight">Flashback Fantasy Draft</h1>
         <p className="max-w-sm text-zinc-500 dark:text-zinc-400">
-          Draft a real historical NFL season against 9 bots. Same season, same slot, same board for everyone
-          today.
+          Draft a historical NFL season against 9 bots. See how you would&apos;ve done.
         </p>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button

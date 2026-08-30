@@ -158,7 +158,7 @@ export default function SeasonPlayback({
       </table>
 
       <button className="text-xs text-zinc-400 underline" onClick={skipToEnd}>
-        Skip to end of regular season
+        Skip to end
       </button>
     </div>
   );

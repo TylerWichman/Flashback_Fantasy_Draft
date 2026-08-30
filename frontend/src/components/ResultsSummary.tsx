@@ -7,11 +7,11 @@ function actualOutcome(stage: ResultStage): string {
     case "champion":
       return "You won it all.";
     case "runner_up":
-      return "You made the championship game, but lost.";
+      return "You lost the championship.";
     case "lost_semis":
-      return "You lost in the semifinals.";
+      return "You lost the semifinal.";
     case "lost_round1":
-      return "You lost in the first round of the playoffs.";
+      return "You lost in Round 1.";
     case "missed_playoffs":
       return "You missed the playoffs.";
   }
@@ -20,15 +20,15 @@ function actualOutcome(stage: ResultStage): string {
 function optimalOutcome(stage: ResultStage): string {
   switch (stage) {
     case "champion":
-      return "The optimal team would have won it all.";
+      return "Optimal team won it all.";
     case "runner_up":
-      return "The optimal team would have made the championship game, but lost.";
+      return "Optimal team lost the championship.";
     case "lost_semis":
-      return "The optimal team would have lost in the semifinals.";
+      return "Optimal team lost the semifinal.";
     case "lost_round1":
-      return "The optimal team would have lost in the first round of the playoffs.";
+      return "Optimal team lost in Round 1.";
     case "missed_playoffs":
-      return "The optimal team would still have missed the playoffs.";
+      return "Optimal team missed the playoffs too.";
   }
 }
 
@@ -105,13 +105,8 @@ export default function ResultsSummary({
       <p className="text-zinc-500">{actualOutcome(sim.result_stage)}</p>
 
       <div className="w-full max-w-md rounded border">
-        <h2 className="border-b bg-zinc-100 px-3 py-2 text-sm font-medium dark:bg-zinc-900">
-          The optimal team you could have drafted
-        </h2>
-        <p className="px-3 pt-2 text-xs text-zinc-500">
-          Best legal roster from exactly the 5 options you were actually shown at each of your
-          picks — everything else about the draft (bot picks, schedule) stays the same.
-        </p>
+        <h2 className="border-b bg-zinc-100 px-3 py-2 text-sm font-medium dark:bg-zinc-900">Optimal team</h2>
+        <p className="px-3 pt-2 text-xs text-zinc-500">Best roster from what you actually saw each pick.</p>
         <ul className="px-3 py-2 text-sm">
           {optimalRows.map((row, i) => (
             <li key={i} className="flex items-center justify-between gap-2 border-t py-1.5 first:border-t-0">
@@ -141,7 +136,7 @@ export default function ResultsSummary({
       >
         Play again
       </button>
-      <p className="text-xs text-zinc-400">Unlimited bonus rounds — a new random season and slot each time.</p>
+      <p className="text-xs text-zinc-400">Unlimited random replays.</p>
 
       <Footer />
     </div>

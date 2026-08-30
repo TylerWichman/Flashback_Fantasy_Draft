@@ -28,7 +28,7 @@ export default function RevealAnimation({ puzzle, onDone }: { puzzle: DailyPuzzl
       <div className="h-10">
         {showSlot && (
           <div className="pop-in text-2xl">
-            You&apos;re drafting from <span className="font-bold">slot {puzzle.human_slot}</span>
+            You&apos;re <span className="font-bold">Team {puzzle.human_slot}</span>
           </div>
         )}
       </div>

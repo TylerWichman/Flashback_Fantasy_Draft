@@ -304,7 +304,7 @@ export default function Playoffs({
       {stage === "miss" && (
         <div className="pop-in flex flex-1 flex-col items-center justify-center gap-2">
           <p className="text-3xl font-bold">Missed the playoffs</p>
-          <p className="text-zinc-500">{teamLabel(humanSlot, humanSlot)} didn&apos;t crack the top 6.</p>
+          <p className="text-zinc-500">Didn&apos;t crack the top 6.</p>
         </div>
       )}
 
@@ -318,9 +318,7 @@ export default function Playoffs({
         <>
           <Bracket />
           <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-4">
-            {stage === "round1" && humanHasByeR1 && (
-              <p className="text-lg font-medium">Your team has a first-round bye.</p>
-            )}
+            {stage === "round1" && humanHasByeR1 && <p className="text-lg font-medium">First-round bye.</p>}
             {stage === "round1" && !humanHasByeR1 && <DetailedReveal matchup={humanR1Matchup!} />}
             {stage === "semis" && <DetailedReveal matchup={humanSemisMatchup} />}
             {stage === "final" && <DetailedReveal matchup={matchups.final} />}
@@ -331,11 +329,7 @@ export default function Playoffs({
       {stage === "eliminated" && eliminatedIn && (
         <div className="pop-in flex flex-1 flex-col items-center justify-center gap-3">
           <p className="text-3xl font-bold">Eliminated</p>
-          <p className="text-zinc-500">
-            {eliminatedIn.id.startsWith("round1")
-              ? "Lost in the first round of the playoffs."
-              : "Lost in the semifinals."}
-          </p>
+          <p className="text-zinc-500">{eliminatedIn.id.startsWith("round1") ? "Lost in Round 1." : "Lost the semifinal."}</p>
           <p className="text-xl font-bold tabular-nums">
             {sim.weekly_scores[eliminatedIn.week][eliminatedIn.a].toFixed(1)} — {sim.weekly_scores[eliminatedIn.week][eliminatedIn.b].toFixed(1)}
           </p>
@@ -345,7 +339,7 @@ export default function Playoffs({
       {stage === "runnerup" && (
         <div className="pop-in flex flex-1 flex-col items-center justify-center gap-3">
           <p className="text-3xl font-bold">So close.</p>
-          <p className="text-zinc-500">You made the championship game, but lost.</p>
+          <p className="text-zinc-500">Lost the championship.</p>
           <p className="text-xl font-bold tabular-nums">
             {sim.weekly_scores[matchups.final.week][matchups.final.a].toFixed(1)} —{" "}
             {sim.weekly_scores[matchups.final.week][matchups.final.b].toFixed(1)}
@@ -364,21 +358,21 @@ export default function Playoffs({
           {championBeat >= 1 && (
             <>
               <ChampionshipRing season={season} size={120} />
-              <p className="text-2xl font-bold">{teamLabel(humanSlot, humanSlot)} won it all.</p>
+              <p className="text-2xl font-bold">You won it all.</p>
               <div className="flex flex-col gap-1 text-sm text-zinc-500">
                 {!humanHasByeR1 && humanR1Matchup && (
                   <p>
-                    Round 1: won {sim.weekly_scores[humanR1Matchup.week][humanSlot].toFixed(1)} —{" "}
+                    R1: {sim.weekly_scores[humanR1Matchup.week][humanSlot].toFixed(1)} —{" "}
                     {sim.weekly_scores[humanR1Matchup.week][humanR1Matchup.a === humanSlot ? humanR1Matchup.b : humanR1Matchup.a].toFixed(1)}
                   </p>
                 )}
-                {humanHasByeR1 && <p>Round 1: bye</p>}
+                {humanHasByeR1 && <p>R1: bye</p>}
                 <p>
-                  Semifinal: won {sim.weekly_scores[humanSemisMatchup.week][humanSlot].toFixed(1)} —{" "}
+                  Semis: {sim.weekly_scores[humanSemisMatchup.week][humanSlot].toFixed(1)} —{" "}
                   {sim.weekly_scores[humanSemisMatchup.week][humanSemisMatchup.a === humanSlot ? humanSemisMatchup.b : humanSemisMatchup.a].toFixed(1)}
                 </p>
                 <p>
-                  Championship: won {sim.weekly_scores[matchups.final.week][humanSlot].toFixed(1)} —{" "}
+                  Final: {sim.weekly_scores[matchups.final.week][humanSlot].toFixed(1)} —{" "}
                   {sim.weekly_scores[matchups.final.week][matchups.final.a === humanSlot ? matchups.final.b : matchups.final.a].toFixed(1)}
                 </p>
               </div>
