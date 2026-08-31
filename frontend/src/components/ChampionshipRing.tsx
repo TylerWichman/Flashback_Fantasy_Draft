@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-// v1.4: a per-season championship ring graphic replaces the plain 💍 emoji
+// SPEC.md Section 22: a per-season championship ring graphic replaces the plain 💍 emoji
 // for the actual "you won it all" moment -- styled like a traditional pro
 // sports ring (gold band, dark enamel bezel, center gem, engraved year +
 // "FANTASY CHAMPION"), hand-built in SVG/CSS rather than a raster image so

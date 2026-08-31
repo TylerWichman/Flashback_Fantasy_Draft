@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { advanceDraft, getBoard, getDaily, getSchedule, getSeasons, simulate } from "@/lib/api";
 import { LEAGUE_SIZE } from "@/lib/constants";
+import { messageForError } from "@/lib/errors";
 import DraftBoard from "@/components/DraftBoard";
 import FrontPage from "@/components/FrontPage";
 import Playoffs from "@/components/Playoffs";
@@ -107,7 +108,7 @@ export default function Home() {
       setDraftState(d);
       setPhase("draft");
     } catch (e) {
-      setError(String(e));
+      setError(messageForError(e));
       setRetryAction(() => handleRevealDone);
     }
   }
@@ -135,7 +136,7 @@ export default function Home() {
         setPhase("sim");
       }
     } catch (e) {
-      setError(String(e));
+      setError(messageForError(e));
       setRetryAction(() => () => handlePick(playerId));
     } finally {
       setIsSubmittingPick(false);

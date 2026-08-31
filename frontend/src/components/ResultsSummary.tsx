@@ -36,10 +36,11 @@ function optimalOutcome(stage: ResultStage): string {
 // human made the playoffs — final standings (which also carries points vs.
 // draft-slot per v1.2 §6, since slot and points_for sit side by side here).
 //
-// Also surfaces the "optimal roster" reveal: the best legal team that could
-// have been drafted from what was actually on the board at each of the
-// human's picks (see backend/app/engine/optimal.py), replayed through the
-// same season simulation for a directly comparable record/points line.
+// Also surfaces the Section 23 "optimal roster" reveal: the best legal team
+// that could have been drafted from what was actually on the board at each
+// of the human's picks (see backend/app/engine/optimal.py), replayed
+// through the same season simulation for a directly comparable
+// record/points line.
 export default function ResultsSummary({
   sim,
   humanSlot,

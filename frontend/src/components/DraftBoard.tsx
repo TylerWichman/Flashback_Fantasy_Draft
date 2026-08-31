@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getWindow } from "@/lib/api";
 import { teamLabel } from "@/lib/bots";
+import { messageForError } from "@/lib/errors";
 import { assignDisplayLineup } from "@/lib/rosterAssign";
 import DraftBoardGrid from "./DraftBoardGrid";
 import type { AdvanceResponse, BoardResponse, DailyPuzzle, Player, WindowRow } from "@/lib/types";
@@ -29,7 +30,7 @@ export default function DraftBoard({
 }) {
   const [showFullBoard, setShowFullBoard] = useState(false);
   const [windowRows, setWindowRows] = useState<WindowRow[]>([]);
-  const [windowError, setWindowError] = useState(false);
+  const [windowError, setWindowError] = useState<string | null>(null);
 
   const playersById: Record<string, Player> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
@@ -44,7 +45,7 @@ export default function DraftBoard({
   // here, so there's one source of truth for draft legality/urgency.
   const loadWindow = useCallback(() => {
     setWindowRows([]);
-    setWindowError(false);
+    setWindowError(null);
     if (!isHumanOnClock) {
       return;
     }
@@ -53,8 +54,8 @@ export default function DraftBoard({
       .then((res) => {
         if (!cancelled) setWindowRows(res.rows);
       })
-      .catch(() => {
-        if (!cancelled) setWindowError(true);
+      .catch((e) => {
+        if (!cancelled) setWindowError(messageForError(e));
       });
     return () => {
       cancelled = true;
@@ -155,7 +156,7 @@ export default function DraftBoard({
 
             {windowError && (
               <p className="flex items-center justify-between gap-2 px-3 py-3 text-sm text-red-600">
-                Couldn&apos;t load your options.
+                {windowError}
                 <button className="underline" onClick={loadWindow}>
                   Retry
                 </button>

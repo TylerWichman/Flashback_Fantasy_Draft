@@ -12,7 +12,7 @@ from app.models import Player, Position, ROSTER_SIZE
 DEDICATED_MINIMUMS = {Position.QB: 1, Position.RB: 2, Position.WR: 2, Position.TE: 1}
 FLEX_POOL_TOTAL = 8  # 2 RB + 2 WR + 1 TE + 3 FLEX, all drawn from RB/WR/TE
 WINDOW_SIZE = 5
-URGENCY_SLACK_THRESHOLD = 2  # ported from frontend/src/lib/rosterRules.ts
+URGENCY_SLACK_THRESHOLD = 2
 
 
 def _min_remaining_needed(pos_counts: dict[Position, int]) -> int:
@@ -48,9 +48,10 @@ def legal_positions(pos_counts: dict[Position, int], remaining_picks: int) -> se
 def urgent_positions(pos_counts: dict[Position, int], remaining_picks: int) -> list[Position]:
     """A dedicated position becomes "urgent" once slack (remaining picks
     beyond the hard minimum requirement) drops to URGENCY_SLACK_THRESHOLD or
-    below -- ported from frontend/src/lib/rosterRules.ts so the backend can
-    reconstruct exactly which 5 players a human pick actually saw (see
-    build_available_window)."""
+    below -- this is the single source of truth for both the live draft
+    window (served to the frontend over /api/window) and reconstructing,
+    after the fact, exactly which 5 players a human pick actually saw (see
+    build_available_window / app/engine/optimal.py)."""
     slack = remaining_picks - _min_remaining_needed(pos_counts)
     if slack > URGENCY_SLACK_THRESHOLD:
         return []

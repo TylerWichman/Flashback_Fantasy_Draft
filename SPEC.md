@@ -1,4 +1,4 @@
-# Daily Fantasy Draft Game — Spec v1.3
+# Daily Fantasy Draft Game — Spec v1.5
 
 Supersedes v1's three era bands. Revised after a data-availability spike against
 nflverse (see `data_spike/`) confirmed no weekly NFL data exists anywhere in that
@@ -193,9 +193,11 @@ engine, simulation engine, roster rules, scoring, and data sourcing are
 untouched. This addendum otherwise adds product naming and the full
 frontend/UX layer, which v1.2 did not specify beyond "single-page flow."
 
-## 12. Product Name
+## 12. Product Name (revised in v1.4 — see §20)
 
-The game is named **Draftdle**.
+The game is named **Flashback Fantasy Draft**, after two intermediate names
+("Win the Ring", "Ring Chasing") tried and dropped during v1.4 development —
+see §20 for that history.
 
 - Wordmark used in the header/title everywhere the app is player-facing
   (browser tab title, front page, share text).
@@ -289,7 +291,12 @@ mode.
   data that already exists in the response — no new backend endpoint or
   incremental/streaming simulation is required.
 
-## 17. Playoffs — Prompt, Bracket, and Championship
+## 17. Playoffs — Prompt, Bracket, and Championship (superseded by §22)
+
+The one-stage-at-a-time presentation described in this section was replaced
+in v1.4 by a persistent, always-visible bracket — see §22 for the current
+behavior. Left below for historical context; the underlying data (top-6
+seeding, byes for top 2 seeds, `/api/simulate` results) is unchanged.
 
 - When the animated regular season reaches its final week, the app checks
   the human's standing against the existing top-6-seed cutoff (v1.2 §2,
@@ -335,3 +342,161 @@ above):
 - Attribution footer (nflverse CC-BY 4.0, Fantasy Football Calculator) —
   implemented: small footer with links on the front page and results
   screen.
+
+---
+
+# Product & Playoffs Addendum (v1.4)
+
+Supersedes the playoff presentation in §17 (see §22) and the product name
+in §12 (see §20 and the revised §12). Draft engine, simulation engine,
+roster rules, scoring, and data sourcing are untouched — this addendum is
+entirely product-surface work built on the existing `/api/draft/advance`
+and `/api/simulate` responses, plus one new backend return value used by
+§23.
+
+## 20. Product Name
+
+Renamed from **Draftdle** to **Flashback Fantasy Draft**, after two
+intermediate names — "Win the Ring", then "Ring Chasing" — tried and
+dropped during development (the ring motif survives as the championship
+celebration graphic, §22). Display-name change only, per the original
+naming rule in §12: repo, package, and API names are unaffected.
+
+## 21. Team Naming
+
+Every place a team is shown to the player — standings, season playback,
+draft board grid, playoff bracket — labels teams as **"Team N"**, never
+"Slot N" or "Bot N". The human's own row/column additionally shows
+"(you)". This replaces the bot-personality labels originally implied by §5
+with one plain numeric vocabulary used consistently across every screen.
+
+## 22. Playoffs — Persistent Bracket (supersedes §17)
+
+Replaces the one-stage-at-a-time prompt/reveal in §17 with a persistent,
+always-visible 3-round bracket (Round 1 / Semifinals / Championship) that
+fills in progressively as the human clicks through it, instead of separate
+full-screen stages per round.
+
+- All three rounds are visible at once, including the two Round-1 byes
+  (top 2 seeds, per §6). Matchups not yet reached show as "TBD"; matchups
+  the human has no stake in resolve instantly once reached, with no
+  click-through reveal.
+- The human's own active-round matchup still gets a detailed,
+  click-through reveal built from the box scores already in the
+  `/api/simulate` response — top performers first, running score ticking
+  up as each is revealed — mirroring the human-only-animates rule from
+  §16.
+- Elimination gets a dedicated screen at whichever round it happens in
+  (Round 1, semifinal, or the championship itself) instead of falling
+  through silently to the results screen.
+- Winning it all gets a dedicated championship beat, including the
+  championship ring (below), before continuing to the results screen.
+- A per-season championship ring graphic (SVG/CSS, animated) replaces the
+  original plain emoji placeholder for the champion celebration — shown
+  both here and next to the champion's row in the final standings table
+  (results screen, §17).
+
+## 23. Optimal Roster Reveal (new)
+
+A new feature, not present in earlier versions: after the season simulates,
+the results screen also reveals the best legal 12-player roster the human
+*could* have drafted, and replays it through the same season for a directly
+comparable record/points line.
+
+- **Legality constraint:** the optimal roster can only be built from
+  players that actually appeared in the exact 5-player window the human
+  was shown at each of their real picks (§15's window, not the full
+  remaining board) — otherwise "optimal" would assume knowledge the human
+  never had access to. Solved server-side as a small min-cost max-flow
+  match between the human's 12 pick-windows and the 12 roster-slot
+  templates (1 QB, 2 RB, 2 WR, 1 TE, 3 FLEX, 3 BENCH).
+- **Arrangement refinement:** which of the 12 chosen players start vs. sit
+  is then re-optimized by brute-force search over legal starter/bench
+  partitions, actually re-simulating the season for each candidate
+  arrangement (real bench-auto-sub-on-DNP logic, §6) rather than
+  approximating it — e.g. a bye-week player correctly moves to a
+  bench-backed slot when that scores more true points than leaving a
+  healthier player exposed on the bench instead.
+- **Pick context:** each optimal-roster player is shown exactly like a real
+  draft pick — "R{round} · Pick {overall_pick}", name, position — in the
+  order the human actually drafted, via a `draft_round` value returned by
+  the optimal-roster solver and matched back to the human's own
+  `overall_pick` for that round.
+- The result line mirrors the human's own: record, points, and a playoff
+  outcome sentence (made playoffs / round eliminated / champion), computed
+  independently for the optimal team via the same outcome logic used for
+  the human's own result (§6).
+
+## 24. Other v1.4 Additions
+
+- **Instructions:** a first-visit "How to play" popup (bullet-point rules,
+  dismissible, remembered via local storage so it doesn't reappear on
+  return visits) — reachable again anytime via a small link on the front
+  page (§13).
+- **Unlimited replay:** a "Play again" button on the results screen starts
+  an unlimited bonus round — a fresh random season and draft slot, replayed
+  through the exact same flow (§13–§17/§22). The official daily puzzle
+  (§4) itself is untouched by this; bonus rounds are explicitly separate
+  from the one daily result.
+
+---
+
+# Backend Infrastructure Addendum (v1.5)
+
+No product-surface or gameplay changes in this addendum — everything in
+§1–§24 continues to hold as-is. This covers infrastructure work done after
+the v1.4 feature set shipped: closing a DRY violation between the frontend
+and backend, adding rate limiting and structured logging to the two
+compute-heavy endpoints, and a unit test suite for the highest-value,
+least-obviously-correct engine code.
+
+## 25. Endpoint Consolidation
+
+The draft-window and schedule-generation logic (§15's window rules, §6's
+round-robin schedule) had been ported into TypeScript and duplicated
+client-side (`rosterRules.ts`, `availableWindow.ts`, `schedule.ts`) so the
+frontend could render a live "available players" window and the
+season/playoff schedule without a network round trip. Two endpoints replace
+that duplication with a single source of truth in Python:
+
+- **`POST /api/window`** — the exact (at most 5-player) window for the
+  human's next pick, legal-only, urgency-tagged (§15), computed via the
+  same `roster_rules.build_available_window_rows` the optimal-roster
+  reconstruction (§23) already depended on.
+- **`GET /api/schedule`** — the round-robin regular-season matchup table,
+  playoff week numbers, and league size for a season (§6).
+
+The three duplicated frontend files are deleted; the draft board now fetches
+its window per pick, and the season-playback/playoffs screens fetch the
+schedule once when the draft completes. Tradeoff accepted: an extra network
+round trip per pick during the draft, in exchange for one algorithm instead
+of two that must be kept in lockstep by hand.
+
+## 26. Rate Limiting
+
+`/api/draft/advance`, `/api/simulate`, and `/api/window` — the endpoints
+that replay the draft and/or simulate a season — are limited to 30
+requests/minute per IP. All other endpoints (`/api/board`, `/api/schedule`,
+`/api/seasons`, `/api/daily`) are cheap lookups and remain unlimited. A
+client that hits the limit gets a 429, surfaced in the UI as a specific
+"you're picking a little too fast" message rather than the generic
+connectivity-error copy used for other failures (§4's daily-puzzle load,
+cold-start retries).
+
+## 27. Structured Logging
+
+Plaintext uvicorn access logs are supplemented with structured JSON log
+lines (timestamp, level, logger, message, plus event-specific fields) at
+the points that matter operationally: a draft completing, a simulate call
+starting, a rejected pick, a rate-limit hit, and any unhandled exception
+(caught by a global handler that logs it and returns a clean 500 instead of
+leaking a stack trace to the client).
+
+## 28. Test Coverage
+
+A pytest suite covers the roster-construction legality rules (§2, §15), the
+schedule generator (§6), and — highest priority, since it's the least
+obviously correct — the optimal-roster solver (§23): the min-cost-flow
+roster selection, and a hand-constructed regression test confirming the
+starter/bench refinement pins a bye-week player into a bench-covered slot
+rather than an uncovered dedicated one.
