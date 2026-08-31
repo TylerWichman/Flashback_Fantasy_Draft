@@ -1,7 +1,7 @@
 # Daily Fantasy Draft Game — Spec v1.5
 
 Supersedes v1's three era bands. Revised after a data-availability spike against
-nflverse (see `data_spike/`) confirmed no weekly NFL data exists anywhere in that
+nflverse (see `data_pipeline/`) confirmed no weekly NFL data exists anywhere in that
 pipeline before 1999. Revised again after checking the Fantasy Football
 Calculator ADP API directly: real PPR ADP is only reliable from **2010**
 onward (2006–2007 have no usable ADP at all; 2008–2009 only have non-PPR ADP,
@@ -138,7 +138,7 @@ All bots respect roster-construction legality regardless of pick weighting.
 | Snap counts | nflreadpy `load_snap_counts` | 2013–2025 |
 | Real PPR ADP | Fantasy Football Calculator API | 2010–present (verified directly; 2006-2007 have no data, 2008-2009 are non-PPR only) |
 
-Spike scripts live in `data_spike/` in this repo for reference.
+Spike scripts live in `data_pipeline/` in this repo for reference.
 
 ## 8. Explicitly Out of Scope for v1
 

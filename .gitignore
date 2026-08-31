@@ -20,5 +20,5 @@ out/
 .DS_Store
 
 # data spike scratch outputs
-data_spike/*.log
-data_spike/*.csv
+data_pipeline/*.log
+data_pipeline/*.csv

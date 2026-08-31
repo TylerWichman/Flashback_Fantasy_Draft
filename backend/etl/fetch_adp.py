@@ -1,5 +1,5 @@
 """Pulls real historical PPR ADP from the Fantasy Football Calculator API.
-Confirmed reliable for 2010-2025 in the data spike (see data_spike/ and
+Confirmed reliable for 2010-2025 in the data spike (see data_pipeline/ and
 SPEC.md Section 10)."""
 
 import re
