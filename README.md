@@ -1,5 +1,7 @@
 # Flashback Fantasy Draft
 
+**[Play it here](https://tylerwichman.github.io/Flashback_Fantasy_Draft/)**
+
 A daily fantasy football draft puzzle. Every player gets the same real historical
 NFL season and the same draft slot, snake-drafts a 12-man roster against 9 bots
 using real 2010–2025 ADP data, then watches the season play out week by week —
