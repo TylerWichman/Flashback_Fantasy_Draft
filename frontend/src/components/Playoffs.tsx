@@ -209,10 +209,7 @@ export default function Playoffs({
             key={slot}
             className={`flex justify-between gap-3 ${isResolved && matchup.winner === slot ? "font-bold" : isResolved ? "text-zinc-400" : ""}`}
           >
-            <span>
-              {teamLabel(slot, humanSlot)}
-              {slot === humanSlot ? " (you)" : ""}
-            </span>
+            <span>{teamLabel(slot, humanSlot)}</span>
             <span className="tabular-nums">{isResolved ? sim.weekly_scores[matchup.week][slot].toFixed(1) : "—"}</span>
           </div>
         ))}
@@ -224,10 +221,7 @@ export default function Playoffs({
     return (
       <div className={`rounded border border-dashed px-3 py-2 text-sm ${slot === humanSlot ? "border-blue-400 dark:border-blue-700" : ""}`}>
         <div className="flex justify-between gap-3">
-          <span>
-            {teamLabel(slot, humanSlot)}
-            {slot === humanSlot ? " (you)" : ""}
-          </span>
+          <span>{teamLabel(slot, humanSlot)}</span>
           <span className="text-xs text-zinc-400">bye</span>
         </div>
       </div>
