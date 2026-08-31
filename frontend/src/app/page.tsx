@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { advanceDraft, getBoard, getDaily, getSeasons, simulate } from "@/lib/api";
-import { LEAGUE_SIZE } from "@/lib/schedule";
+import { advanceDraft, getBoard, getDaily, getSchedule, getSeasons, simulate } from "@/lib/api";
+import { LEAGUE_SIZE } from "@/lib/constants";
 import DraftBoard from "@/components/DraftBoard";
 import FrontPage from "@/components/FrontPage";
 import Playoffs from "@/components/Playoffs";
 import ResultsSummary from "@/components/ResultsSummary";
 import RevealAnimation from "@/components/RevealAnimation";
 import SeasonPlayback from "@/components/SeasonPlayback";
-import type { AdvanceResponse, BoardResponse, DailyPuzzle, SimulateResponse } from "@/lib/types";
+import type { AdvanceResponse, BoardResponse, DailyPuzzle, ScheduleResponse, SimulateResponse } from "@/lib/types";
 
 type Phase = "front" | "reveal" | "draft" | "sim" | "playoffs" | "results";
 
@@ -29,6 +29,7 @@ export default function Home() {
   const [draftState, setDraftState] = useState<AdvanceResponse | null>(null);
   const [humanPicks, setHumanPicks] = useState<string[]>([]);
   const [simResult, setSimResult] = useState<SimulateResponse | null>(null);
+  const [scheduleData, setScheduleData] = useState<ScheduleResponse | null>(null);
   const [isSubmittingPick, setIsSubmittingPick] = useState(false);
 
   // The backend is a free-tier host that spins down when idle -- the very
@@ -78,6 +79,7 @@ export default function Home() {
         setBoard(null);
         setDraftState(null);
         setSimResult(null);
+        setScheduleData(null);
         setPhase("reveal");
         setLoading(false);
         return;
@@ -124,8 +126,12 @@ export default function Home() {
       const d = await advanceDraft(puzzle.season, puzzle.human_slot, nextPicks);
       setDraftState(d);
       if (d.is_complete) {
-        const sim = await simulate(puzzle.season, puzzle.human_slot, nextPicks);
+        const [sim, schedule] = await Promise.all([
+          simulate(puzzle.season, puzzle.human_slot, nextPicks),
+          getSchedule(puzzle.season),
+        ]);
         setSimResult(sim);
+        setScheduleData(schedule);
         setPhase("sim");
       }
     } catch (e) {
@@ -174,24 +180,25 @@ export default function Home() {
     );
   }
 
-  if (phase === "sim" && puzzle && simResult) {
+  if (phase === "sim" && puzzle && simResult && scheduleData) {
     return (
       <SeasonPlayback
-        season={puzzle.season}
         humanSlot={puzzle.human_slot}
         sim={simResult}
+        schedule={scheduleData}
         onDone={() => setPhase("playoffs")}
       />
     );
   }
 
-  if (phase === "playoffs" && puzzle && simResult && board) {
+  if (phase === "playoffs" && puzzle && simResult && board && scheduleData) {
     return (
       <Playoffs
         season={puzzle.season}
         humanSlot={puzzle.human_slot}
         sim={simResult}
         board={board}
+        schedule={scheduleData}
         onDone={() => setPhase("results")}
       />
     );

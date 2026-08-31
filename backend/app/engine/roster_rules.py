@@ -57,28 +57,30 @@ def urgent_positions(pos_counts: dict[Position, int], remaining_picks: int) -> l
     return [p for p in Position if pos_counts.get(p, 0) < DEDICATED_MINIMUMS[p]]
 
 
-def build_available_window(
+def build_available_window_rows(
     available: list[Player], pos_counts: dict[Position, int], remaining_picks: int
-) -> list[Player]:
-    """Reconstructs the exact 5-player window DraftBoard.tsx would have
-    shown for this pick: legal-only, top-ADP, with any urgent dedicated
-    position pinned in even if it's outside the ADP top 5. Ported from
-    frontend/src/lib/availableWindow.ts -- must stay in lockstep with it,
-    since the optimal-roster reveal (app/engine/optimal.py) needs to offer
-    only what the human could actually have clicked, not the full board."""
+) -> list[tuple[Player, bool]]:
+    """Reconstructs the exact 5-player window DraftBoard.tsx shows for this
+    pick: legal-only, top-ADP, with any urgent dedicated position pinned in
+    even if it's outside the ADP top 5. Each row is tagged with whether it
+    was pinned for urgency (vs. filled in by plain top-ADP order) -- the
+    frontend surfaces that as a "need X" badge. This is the single source
+    of truth for the window shown during a live draft (served over
+    /api/window) and for reconstructing, after the fact, exactly what a
+    human could have clicked at each of their picks (app/engine/optimal.py)."""
     legal = legal_positions(pos_counts, remaining_picks)
     legal_candidates = sorted((p for p in available if p.position in legal), key=lambda p: p.adp)
 
     urgent = urgent_positions(pos_counts, remaining_picks)
     shown: set[str] = set()
-    rows: list[Player] = []
+    rows: list[tuple[Player, bool]] = []
 
     for pos in urgent:
         if len(rows) >= WINDOW_SIZE:
             break
         best = next((p for p in legal_candidates if p.position == pos and p.player_id not in shown), None)
         if best:
-            rows.append(best)
+            rows.append((best, True))
             shown.add(best.player_id)
 
     for p in legal_candidates:
@@ -86,7 +88,13 @@ def build_available_window(
             break
         if p.player_id in shown:
             continue
-        rows.append(p)
+        rows.append((p, False))
         shown.add(p.player_id)
 
     return rows
+
+
+def build_available_window(
+    available: list[Player], pos_counts: dict[Position, int], remaining_picks: int
+) -> list[Player]:
+    return [p for p, _ in build_available_window_rows(available, pos_counts, remaining_picks)]

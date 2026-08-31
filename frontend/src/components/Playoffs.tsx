@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { playoffWeeks } from "@/lib/schedule";
 import { teamLabel } from "@/lib/bots";
 import ChampionshipRing from "./ChampionshipRing";
-import type { BoardResponse, BoxScoreEntry, SimulateResponse } from "@/lib/types";
+import type { BoardResponse, BoxScoreEntry, ScheduleResponse, SimulateResponse } from "@/lib/types";
 
 type Stage = "miss" | "prompt" | "round1" | "semis" | "final" | "eliminated" | "champion" | "runnerup";
 
@@ -31,16 +30,18 @@ export default function Playoffs({
   humanSlot,
   sim,
   board,
+  schedule,
   onDone,
 }: {
   season: number;
   humanSlot: number;
   sim: SimulateResponse;
   board: BoardResponse;
+  schedule: ScheduleResponse;
   onDone: () => void;
 }) {
   const madePlayoffs = sim.playoff_seeds.includes(humanSlot);
-  const poWeeks = playoffWeeks(season);
+  const poWeeks = schedule.playoff_weeks;
   const r1 = sim.playoff_results.round1;
   const semis = sim.playoff_results.semis;
   const final = sim.playoff_results.final;

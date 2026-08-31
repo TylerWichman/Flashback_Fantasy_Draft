@@ -38,6 +38,24 @@ export interface AdvanceResponse {
   round: number | null;
 }
 
+export interface WindowRow {
+  player: Player;
+  urgent: boolean; // pinned because a needed dedicated position is running low on slack
+}
+
+export interface WindowResponse {
+  rows: WindowRow[];
+}
+
+export interface ScheduleResponse {
+  season: number;
+  league_size: number;
+  max_week: number;
+  playoff_weeks: [number, number, number];
+  regular_season_weeks: number[];
+  schedule: Record<number, [number, number][]>;
+}
+
 export interface StandingsRow {
   slot: number;
   wins: number;

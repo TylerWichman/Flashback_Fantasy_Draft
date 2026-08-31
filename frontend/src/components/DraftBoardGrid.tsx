@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LEAGUE_SIZE } from "@/lib/schedule";
-import { ROSTER_SIZE } from "@/lib/rosterRules";
+import { LEAGUE_SIZE, ROSTER_SIZE } from "@/lib/constants";
 import { teamLabel } from "@/lib/bots";
 import type { DraftPick, Player } from "@/lib/types";
 

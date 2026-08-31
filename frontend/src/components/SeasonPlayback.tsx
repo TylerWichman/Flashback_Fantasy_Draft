@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LEAGUE_SIZE, opponentForWeek, regularSeasonSchedule, regularSeasonWeeks } from "@/lib/schedule";
-import type { SimulateResponse } from "@/lib/types";
+import { LEAGUE_SIZE } from "@/lib/constants";
+import type { ScheduleResponse, SimulateResponse } from "@/lib/types";
 
 interface Row {
   wins: number;
@@ -16,23 +16,34 @@ function emptyStandings(): Record<number, Row> {
   return s;
 }
 
+// Given a week's pairings, find who `slot` is playing that week.
+function opponentForWeek(schedule: Record<number, [number, number][]>, week: number, slot: number): number | null {
+  const pairs = schedule[week];
+  if (!pairs) return null;
+  for (const [a, b] of pairs) {
+    if (a === slot) return b;
+    if (b === slot) return a;
+  }
+  return null;
+}
+
 // SPEC.md Section 16: animated week-by-week regular-season playthrough over
 // the already-computed /api/simulate response. Only the human's own
 // matchup score ticks up live; other matchups resolve instantly into the
 // live standings table each week (decided in SPEC.md Section 19).
 export default function SeasonPlayback({
-  season,
   humanSlot,
   sim,
+  schedule: scheduleData,
   onDone,
 }: {
-  season: number;
   humanSlot: number;
   sim: SimulateResponse;
+  schedule: ScheduleResponse;
   onDone: () => void;
 }) {
-  const weeks = regularSeasonWeeks(season);
-  const schedule = regularSeasonSchedule(season);
+  const weeks = scheduleData.regular_season_weeks;
+  const schedule = scheduleData.schedule;
 
   const [weekIndex, setWeekIndex] = useState(0);
   const [standings, setStandings] = useState<Record<number, Row>>(emptyStandings());

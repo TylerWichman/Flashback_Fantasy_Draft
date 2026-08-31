@@ -1,4 +1,11 @@
-import type { AdvanceResponse, BoardResponse, DailyPuzzle, SimulateResponse } from "./types";
+import type {
+  AdvanceResponse,
+  BoardResponse,
+  DailyPuzzle,
+  ScheduleResponse,
+  SimulateResponse,
+  WindowResponse,
+} from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
@@ -32,6 +39,26 @@ export async function advanceDraft(
     body: JSON.stringify({ season, human_slot: humanSlot, human_picks: humanPicks }),
   });
   if (!res.ok) throw new Error("Failed to advance draft");
+  return res.json();
+}
+
+export async function getWindow(
+  season: number,
+  humanSlot: number,
+  humanPicks: string[]
+): Promise<WindowResponse> {
+  const res = await fetch(`${API_BASE}/api/window`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ season, human_slot: humanSlot, human_picks: humanPicks }),
+  });
+  if (!res.ok) throw new Error("Failed to load available players");
+  return res.json();
+}
+
+export async function getSchedule(season: number): Promise<ScheduleResponse> {
+  const res = await fetch(`${API_BASE}/api/schedule?season=${season}`);
+  if (!res.ok) throw new Error("Failed to load schedule");
   return res.json();
 }
 

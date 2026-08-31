@@ -13,7 +13,7 @@ from app.models import (
     Position,
 )
 from app.engine.bots import pick_for_bot
-from app.engine.roster_rules import build_available_window
+from app.engine.roster_rules import build_available_window, build_available_window_rows
 
 
 def snake_order(league_size: int = LEAGUE_SIZE, rounds: int = ROUNDS) -> list[int]:
@@ -64,12 +64,14 @@ def advance_draft(
 
         if slot == human_slot:
             if human_pick_cursor >= len(human_picks):
+                window_rows = build_available_window_rows(available, pos_counts_by_slot[slot], remaining_for_team)
                 return {
                     "picks": picks,
                     "is_complete": False,
                     "on_the_clock": human_slot,
                     "overall_pick": overall_pick,
                     "round": round_num,
+                    "window": window_rows,
                 }
             if pick_windows is not None:
                 window = build_available_window(available, pos_counts_by_slot[slot], remaining_for_team)
@@ -107,4 +109,11 @@ def advance_draft(
             )
         )
 
-    return {"picks": picks, "is_complete": True, "on_the_clock": None, "overall_pick": None, "round": None}
+    return {
+        "picks": picks,
+        "is_complete": True,
+        "on_the_clock": None,
+        "overall_pick": None,
+        "round": None,
+        "window": [],
+    }

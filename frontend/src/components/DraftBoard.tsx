@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { getWindow } from "@/lib/api";
 import { teamLabel } from "@/lib/bots";
 import { assignDisplayLineup } from "@/lib/rosterAssign";
-import { buildAvailableWindow } from "@/lib/availableWindow";
 import DraftBoardGrid from "./DraftBoardGrid";
-import type { AdvanceResponse, BoardResponse, DailyPuzzle, Player } from "@/lib/types";
+import type { AdvanceResponse, BoardResponse, DailyPuzzle, Player, WindowRow } from "@/lib/types";
 
 const RECENT_PICKS_SHOWN = 6;
 
@@ -28,16 +28,44 @@ export default function DraftBoard({
   disabled?: boolean;
 }) {
   const [showFullBoard, setShowFullBoard] = useState(false);
+  const [windowRows, setWindowRows] = useState<WindowRow[]>([]);
+  const [windowError, setWindowError] = useState(false);
 
   const playersById: Record<string, Player> = {};
   board.players.forEach((p) => (playersById[p.player_id] = p));
 
-  const draftedIds = new Set(draftState.picks.map((p) => p.player_id));
-  const available = board.players.filter((p) => !draftedIds.has(p.player_id));
   const isHumanOnClock = !draftState.is_complete && draftState.on_the_clock === puzzle.human_slot;
   const myRoster = assignDisplayLineup(humanPicks, playersById);
-  const windowRows = isHumanOnClock ? buildAvailableWindow(available, humanPicks, playersById) : [];
   const recentPicks = [...draftState.picks].sort((a, b) => b.overall_pick - a.overall_pick).slice(0, RECENT_PICKS_SHOWN);
+  const windowLoading = isHumanOnClock && windowRows.length === 0 && !windowError;
+
+  // The 5-player window is computed server-side (app/engine/roster_rules.
+  // build_available_window_rows, via /api/window) rather than re-derived
+  // here, so there's one source of truth for draft legality/urgency.
+  const loadWindow = useCallback(() => {
+    setWindowRows([]);
+    setWindowError(false);
+    if (!isHumanOnClock) {
+      return;
+    }
+    let cancelled = false;
+    getWindow(puzzle.season, puzzle.human_slot, humanPicks)
+      .then((res) => {
+        if (!cancelled) setWindowRows(res.rows);
+      })
+      .catch(() => {
+        if (!cancelled) setWindowError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHumanOnClock, puzzle.season, puzzle.human_slot, humanPicks.length]);
+
+  useEffect(() => {
+    const cancel = loadWindow();
+    return cancel;
+  }, [loadWindow]);
 
   return (
     <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-4 p-4">
@@ -124,6 +152,18 @@ export default function DraftBoard({
             <h2 className="border-b bg-zinc-100 px-3 py-2 text-sm font-medium dark:bg-zinc-900">
               Available players
             </h2>
+
+            {windowError && (
+              <p className="flex items-center justify-between gap-2 px-3 py-3 text-sm text-red-600">
+                Couldn&apos;t load your options.
+                <button className="underline" onClick={loadWindow}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {!windowError && windowLoading && windowRows.length === 0 && (
+              <p className="px-3 py-3 text-sm text-zinc-400">Loading…</p>
+            )}
 
             {/* Desktop/tablet: full table, unchanged. */}
             <table className="hidden w-full text-left text-sm sm:table">
