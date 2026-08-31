@@ -55,7 +55,7 @@ export default function Home() {
           setRetryAction(() => handlePlay);
           return;
         }
-        setLoadingMessage("Waking up the server…");
+        setLoadingMessage("Waking the bots up…");
         await sleep(3000);
       }
     }
@@ -91,7 +91,7 @@ export default function Home() {
           setRetryAction(() => handlePlayAgain);
           return;
         }
-        setLoadingMessage("Waking up the server…");
+        setLoadingMessage("Waking the bots up…");
         await sleep(3000);
       }
     }
