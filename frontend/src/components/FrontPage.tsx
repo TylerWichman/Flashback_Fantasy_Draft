@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Footer from "./Footer";
 import Instructions from "./Instructions";
+import PixelFootballLoader from "./PixelFootballLoader";
+import { warmUp } from "@/lib/api";
 
 const SEEN_INSTRUCTIONS_KEY = "ringchasing_seen_instructions";
 
@@ -18,6 +20,10 @@ export default function FrontPage({
   error: string | null;
 }) {
   const [showInstructions, setShowInstructions] = useState(false);
+
+  useEffect(() => {
+    warmUp();
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem(SEEN_INSTRUCTIONS_KEY)) {
@@ -53,6 +59,7 @@ export default function FrontPage({
         </button>
       </div>
       {showInstructions && <Instructions onClose={closeInstructions} />}
+      {loading && <PixelFootballLoader message={loadingMessage} />}
       <Footer />
     </div>
   );

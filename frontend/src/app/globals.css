@@ -140,3 +140,67 @@ body {
 .ring-shine {
   animation: ring-shine-sweep 3s ease-in-out infinite;
 }
+
+/* 8-bit loading screen (PixelFootballLoader). steps() keeps the motion
+   choppy like an old sprite instead of smoothly tweened. */
+.pixel-field {
+  background-color: #2e8b3a;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #2e8b3a 0 8.33%,
+    #277a32 8.33% 16.66%
+  );
+  image-rendering: pixelated;
+}
+
+@keyframes pixel-ball-x {
+  from {
+    transform: translateX(-48px);
+  }
+  to {
+    transform: translateX(min(28rem, 100vw));
+  }
+}
+
+@keyframes pixel-ball-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  75% {
+    transform: translateY(-66px);
+  }
+  50% {
+    transform: translateY(-88px);
+  }
+}
+
+.pixel-ball-x {
+  animation: pixel-ball-x 1.8s steps(18) infinite;
+}
+
+.pixel-ball-y {
+  animation: pixel-ball-y 1.8s steps(9) infinite;
+}
+
+@keyframes pixel-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.pixel-blink {
+  animation: pixel-blink 0.8s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ball-x,
+  .pixel-ball-y,
+  .pixel-blink {
+    animation: none;
+  }
+  .pixel-ball-x {
+    left: 50%;
+  }
+}

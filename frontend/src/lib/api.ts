@@ -26,6 +26,13 @@ async function checkOk(res: Response, message: string): Promise<void> {
   if (!res.ok) throw new ApiError(res.status, message);
 }
 
+// Fire-and-forget ping sent as soon as the front page mounts, so the
+// free-tier backend starts waking up while the visitor is still reading
+// the title, instead of only once they press Play.
+export function warmUp(): void {
+  fetch(`${API_BASE}/api/seasons`).catch(() => {});
+}
+
 export async function getDaily(): Promise<DailyPuzzle> {
   const res = await fetch(`${API_BASE}/api/daily`);
   await checkOk(res, "Failed to load today's puzzle");
