@@ -81,11 +81,11 @@ export function loadSeason(season: number): Promise<SeasonBundle> {
   return p;
 }
 
-// Fire-and-forget ping sent as soon as the front page mounts, so the
-// free-tier backend starts waking up while the visitor is still reading
-// the title, instead of only once they press Play.
+// Called as soon as the front page mounts: fetches the season list and
+// today's season bundle while the visitor is still reading the title, so
+// Play is effectively instant. There is no server to wake anymore.
 export function warmUp(): void {
-  fetch(`${API_BASE}/api/seasons`).catch(() => {});
+  getDaily().catch(() => {});
 }
 
 export async function getDaily(): Promise<DailyPuzzle> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { advanceDraft, getBoard, getDaily, getSchedule, getSeasons, loadSeason, simulate } from "@/lib/api";
 import { LEAGUE_SIZE } from "@/lib/constants";
 import { messageForError } from "@/lib/errors";
@@ -28,11 +28,6 @@ export default function Home() {
   const [simResult, setSimResult] = useState<SimulateResponse | null>(null);
   const [scheduleData, setScheduleData] = useState<ScheduleResponse | null>(null);
   const [isSubmittingPick, setIsSubmittingPick] = useState(false);
-
-  // Warm the season index while the player is still on the front page.
-  useEffect(() => {
-    getSeasons().catch(() => {});
-  }, []);
 
   // No server round-trips anymore: the puzzle is computed locally and the
   // season bundle is a static file. getDaily() also starts prefetching that
