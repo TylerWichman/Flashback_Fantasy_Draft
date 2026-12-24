@@ -30,10 +30,6 @@ jobs:
 
       - name: Build
         working-directory: frontend
-        env:
-          # Set this in repo Settings -> Secrets and variables -> Actions ->
-          # Variables, once the backend is deployed and you know its URL.
-          NEXT_PUBLIC_API_BASE: ${{ vars.NEXT_PUBLIC_API_BASE }}
         run: npm run build
 
       - uses: actions/configure-pages@v5

@@ -26,39 +26,31 @@ real stats, real scoring, real playoffs — to see who wins the ring.
 
 ## Tech stack
 
-- **Backend:** FastAPI (Python), stateless — the entire draft and season
-  simulation are pure functions of `(season, human_slot, human_picks)`,
-  recomputed fresh on every request.
+- **Engine:** runs entirely in the browser (`frontend/src/lib/engine`) — the
+  draft and season simulation are pure functions of `(season, human_slot,
+  human_picks)`, so there is no server to call or wake up. It's a
+  bit-for-bit port of the original FastAPI engine in `backend/` (including
+  CPython's Mersenne Twister RNG, so bot picks and the daily puzzle match it
+  exactly); `backend/` is kept for the ETL pipeline and its tests.
 - **Frontend:** Next.js 16 (App Router, Turbopack) + TypeScript + Tailwind.
 - **Data:** real NFL play-by-play/stat data via
   [nflverse](https://nflverse.nflverse.com/) and historical ADP via
   [Fantasy Football Calculator](https://fantasyfootballcalculator.com/),
-  pulled once by a local ETL pipeline into static per-season JSON bundles —
-  the deployed app never calls either service live.
+  pulled once by a local ETL pipeline into static per-season JSON bundles
+  (~50 KB gzipped each), served by GitHub Pages alongside the app — the
+  deployed app never calls either service live.
 
 ## Running locally
 
-**Backend** (from `backend/`):
-```bash
-python -m venv venv
-venv\Scripts\activate      # or `source venv/bin/activate` on macOS/Linux
-pip install -r requirements.txt
-uvicorn app.main:app --port 8000
-```
-
-**Frontend** (from `frontend/`):
+From `frontend/`:
 ```bash
 npm install
 npm run dev
 ```
 
-Then open `http://localhost:3000`. The frontend expects the backend at
-`http://localhost:8000` by default (`NEXT_PUBLIC_API_BASE` in
-`frontend/.env.local`), and the backend's CORS allow-list defaults to
-`http://localhost:3000` (override via the `FRONTEND_ORIGIN` env var).
-
-`scripts/dev-reset.ps1` (Windows) kills anything stuck on those ports and
-relaunches both in fresh windows.
+Then open `http://localhost:3000/Flashback_Fantasy_Draft`. `npm run dev` and
+`npm run build` first copy the season bundles from `backend/data_store/seasons`
+into `public/data/seasons` (see `frontend/scripts/copy-data.mjs`).
 
 ## A few interesting technical decisions
 

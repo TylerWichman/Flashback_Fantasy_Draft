@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { advanceDraft, getBoard, getDaily, getSchedule, getSeasons, simulate } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { advanceDraft, getBoard, getDaily, getSchedule, getSeasons, loadSeason, simulate } from "@/lib/api";
 import { LEAGUE_SIZE } from "@/lib/constants";
 import { messageForError } from "@/lib/errors";
 import DraftBoard from "@/components/DraftBoard";
@@ -13,10 +13,6 @@ import SeasonPlayback from "@/components/SeasonPlayback";
 import type { AdvanceResponse, BoardResponse, DailyPuzzle, ScheduleResponse, SimulateResponse } from "@/lib/types";
 
 type Phase = "front" | "reveal" | "draft" | "sim" | "playoffs" | "results";
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("front");
@@ -33,31 +29,26 @@ export default function Home() {
   const [scheduleData, setScheduleData] = useState<ScheduleResponse | null>(null);
   const [isSubmittingPick, setIsSubmittingPick] = useState(false);
 
-  // The backend is a free-tier host that spins down when idle -- the very
-  // first request after that can fail outright ("Failed to fetch") rather
-  // than just arrive slowly while it wakes up. Retry a few times, silently,
-  // before ever surfacing an error for what's usually a few-second hiccup.
+  // Warm the season index while the player is still on the front page.
+  useEffect(() => {
+    getSeasons().catch(() => {});
+  }, []);
+
+  // No server round-trips anymore: the puzzle is computed locally and the
+  // season bundle is a static file. getDaily() also starts prefetching that
+  // bundle, so it's usually loaded before the reveal animation finishes.
   async function handlePlay() {
     setError(null);
     setLoading(true);
     setLoadingMessage("Loading…");
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      try {
-        const p = await getDaily();
-        setPuzzle(p);
-        setPhase("reveal");
-        setLoading(false);
-        return;
-      } catch (e) {
-        if (attempt === 4) {
-          setLoading(false);
-          setError("Couldn't reach the server. It may be waking up from being idle -- please try again.");
-          setRetryAction(() => handlePlay);
-          return;
-        }
-        setLoadingMessage("Waking the bots up…");
-        await sleep(3000);
-      }
+    try {
+      setPuzzle(await getDaily());
+      setPhase("reveal");
+    } catch {
+      setError("Couldn't load today's puzzle. Check your connection and try again.");
+      setRetryAction(() => handlePlay);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -70,30 +61,23 @@ export default function Home() {
     setError(null);
     setLoading(true);
     setLoadingMessage("Loading…");
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      try {
-        const seasons = await getSeasons();
-        const season = seasons[Math.floor(Math.random() * seasons.length)];
-        const human_slot = Math.floor(Math.random() * LEAGUE_SIZE) + 1;
-        setPuzzle({ date: "Bonus round", season, human_slot });
-        setHumanPicks([]);
-        setBoard(null);
-        setDraftState(null);
-        setSimResult(null);
-        setScheduleData(null);
-        setPhase("reveal");
-        setLoading(false);
-        return;
-      } catch (e) {
-        if (attempt === 4) {
-          setLoading(false);
-          setError("Couldn't reach the server. It may be waking up from being idle -- please try again.");
-          setRetryAction(() => handlePlayAgain);
-          return;
-        }
-        setLoadingMessage("Waking the bots up…");
-        await sleep(3000);
-      }
+    try {
+      const seasons = await getSeasons();
+      const season = seasons[Math.floor(Math.random() * seasons.length)];
+      const human_slot = Math.floor(Math.random() * LEAGUE_SIZE) + 1;
+      void loadSeason(season).catch(() => {});
+      setPuzzle({ date: "Bonus round", season, human_slot });
+      setHumanPicks([]);
+      setBoard(null);
+      setDraftState(null);
+      setSimResult(null);
+      setScheduleData(null);
+      setPhase("reveal");
+    } catch {
+      setError("Couldn't load a bonus round. Check your connection and try again.");
+      setRetryAction(() => handlePlayAgain);
+    } finally {
+      setLoading(false);
     }
   }
 
